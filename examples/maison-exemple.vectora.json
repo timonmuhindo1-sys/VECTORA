@@ -1,0 +1,98 @@
+{
+  "app": "VECTORA",
+  "version": 2,
+  "entities": [
+    {
+      "id": "ex-1",
+      "type": "wall",
+      "x1": 0,
+      "y1": 0,
+      "x2": 10,
+      "y2": 0,
+      "layer": "Murs",
+      "color": "#38bdf8",
+      "width": 3,
+      "thickness": 0.2
+    },
+    {
+      "id": "ex-2",
+      "type": "wall",
+      "x1": 10,
+      "y1": 0,
+      "x2": 10,
+      "y2": 8,
+      "layer": "Murs",
+      "color": "#38bdf8",
+      "width": 3,
+      "thickness": 0.2
+    },
+    {
+      "id": "ex-3",
+      "type": "wall",
+      "x1": 10,
+      "y1": 8,
+      "x2": 0,
+      "y2": 8,
+      "layer": "Murs",
+      "color": "#38bdf8",
+      "width": 3,
+      "thickness": 0.2
+    },
+    {
+      "id": "ex-4",
+      "type": "wall",
+      "x1": 0,
+      "y1": 8,
+      "x2": 0,
+      "y2": 0,
+      "layer": "Murs",
+      "color": "#38bdf8",
+      "width": 3,
+      "thickness": 0.2
+    },
+    {
+      "id": "ex-5",
+      "type": "wall",
+      "x1": 0,
+      "y1": 4,
+      "x2": 10,
+      "y2": 4,
+      "layer": "Murs",
+      "color": "#38bdf8",
+      "width": 3,
+      "thickness": 0.2
+    },
+    {
+      "id": "ex-6",
+      "type": "door",
+      "x": 4.5,
+      "y": 0,
+      "size": 0.9,
+      "angle": 0,
+      "layer": "Portes et fenêtres",
+      "color": "#fb923c",
+      "width": 3
+    },
+    {
+      "id": "ex-7",
+      "type": "text",
+      "x": 3.5,
+      "y": 2,
+      "text": "Salon 40 m²",
+      "layer": "Texte",
+      "color": "#f472b6",
+      "width": 2
+    },
+    {
+      "id": "ex-8",
+      "type": "dimension",
+      "x1": 0,
+      "y1": -1,
+      "x2": 10,
+      "y2": -1,
+      "layer": "Cotations",
+      "color": "#34d399",
+      "width": 2
+    }
+  ]
+}

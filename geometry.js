@@ -200,3 +200,25 @@
     };
   };
 })();
+/* Étapes 23-29 : union, intersection, mesures, performance */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry;if(!G)return;
+  G.boxUnion=function(a,b){
+    const inter=G.boxIntersect(a,b);
+    if(!inter)return[{...a},{...b}];
+    return[{...a},...G.boxSubtract(b,a)];
+  };
+  G.boxSurface=function(w,d,h){return 2*(w*d+w*h+d*h);};
+  G.boxesCollide=function(a,b){return !!G.boxIntersect(a,b);};
+  G.validateSolid=function(e){
+    const errors=[];
+    if(!e||e.type!=='solid')errors.push('pas un solide');
+    else{
+      if(!(e.w>0))errors.push('largeur invalide');
+      if(!(e.d>0))errors.push('profondeur invalide');
+      if(!(e.h>0))errors.push('hauteur invalide');
+      if(!isFinite(e.x)||!isFinite(e.y))errors.push('position invalide');
+    }
+    return{valid:errors.length===0,errors};
+  };
+})();

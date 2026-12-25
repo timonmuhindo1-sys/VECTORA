@@ -2230,3 +2230,120 @@ draw();
   };
   draw();
 })();
+
+/* ===== Étapes 23-30 : bêta professionnelle ===== */
+(function steps23to30(){
+  const G=window.VectoraGeometry;
+  const panel=$('panel');const div=document.createElement('div');
+  div.innerHTML='<h3>VECTORA CAD Bêta 1.0</h3>'+
+    '<button id="btnUnion" style="width:100%;margin:4px 0">Booléen UNION (2 boîtes)</button>'+
+    '<button id="btnIntersect" style="width:100%;margin:4px 0">Booléen INTERSECTION (2 boîtes)</button>'+
+    '<button id="btnMeasure3d" style="width:100%;margin:4px 0">Mesurer les solides (volume, surface)</button>'+
+    '<button id="btnMaquette" style="width:100%;margin:4px 0">Maquette 3D depuis le plan</button>'+
+    '<button id="btnLegend" style="width:100%;margin:4px 0">Légende + nomenclature portes/fenêtres</button>'+
+    '<button id="btnTheme" style="width:100%;margin:4px 0">Mode clair / sombre</button>'+
+    '<label>Niveau du bâtiment <select id="levelSelect"><option>Rez-de-chaussée</option><option>Étage 1</option><option>Étage 2</option><option>Toiture</option></select></label>'+
+    '<label>Épaisseur des murs <input type="number" id="wallThickness" step="0.05" min="0.05" value="0.2" style="width:80px;background:#16263f;color:#e2e8f0;border:1px solid #2b4a73;border-radius:6px;padding:4px"> m</label>';
+  panel.appendChild(div);
+  const twoBoxes=()=>{
+    const solids=entities.filter(e=>e.type==='solid'&&e.kind==='box');
+    if(solids.length<2){status('Créez d\'abord deux boîtes 3D qui se croisent.');return null;}
+    return solids;
+  };
+  div.querySelector('#btnUnion').onclick=()=>{
+    const solids=twoBoxes();if(!solids)return;
+    const[a,b]=solids,pieces=G.boxUnion(a,b);
+    pushUndo();entities=entities.filter(e=>e!==a&&e!==b);
+    pieces.forEach(p=>entities.push({type:'solid',kind:'box',...p,layer:a.layer,color:a.color,width:2,id:G.newId()}));
+    autosave();mode3D=true;draw();
+    status('UNION réelle : volume total '+pieces.reduce((s,p)=>s+G.boxVolume(p.w,p.d,p.h),0).toFixed(2)+' m³. Ctrl+Z pour annuler.');
+  };
+  div.querySelector('#btnIntersect').onclick=()=>{
+    const solids=twoBoxes();if(!solids)return;
+    const[a,b]=solids,inter=G.boxIntersect(a,b);
+    if(!inter){status('INTERSECTION : les deux boîtes ne se croisent pas.');return;}
+    pushUndo();entities=entities.filter(e=>e!==a&&e!==b);
+    entities.push({type:'solid',kind:'box',...inter,layer:a.layer,color:'#34d399',width:2,id:G.newId()});
+    autosave();mode3D=true;draw();
+    status('INTERSECTION réelle : volume '+G.boxVolume(inter.w,inter.d,inter.h).toFixed(2)+' m³.');
+  };
+  div.querySelector('#btnMeasure3d').onclick=()=>{
+    const solids=entities.filter(e=>e.type==='solid');
+    if(!solids.length){status('Aucun solide 3D à mesurer.');return;}
+    const lines=solids.map((e,i)=>{
+      const v=G.validateSolid(e);
+      return (i+1)+'. '+e.kind+' '+e.w+'×'+e.d+'×'+e.h+
+        ' · Volume '+(e.kind==='box'?G.boxVolume(e.w,e.d,e.h):(Math.PI*Math.pow(e.w/2,2)*e.h)).toFixed(2)+' m³'+
+        ' · Surface '+G.boxSurface(e.w,e.d,e.h).toFixed(2)+' m²'+(v.valid?'':' · ERREUR '+v.errors.join(', '));
+    });
+    const collisions=[];
+    for(let i=0;i<solids.length;i++)for(let j=i+1;j<solids.length;j++)
+      if(G.boxesCollide(solids[i],solids[j]))collisions.push((i+1)+' et '+(j+1));
+    alert('Mesures 3D :\n'+lines.join('\n')+
+      (collisions.length?'\n\nCollisions détectées : solides '+collisions.join(', '):'\n\nAucune collision.'));
+  };
+  div.querySelector('#btnMaquette').onclick=()=>{
+    const walls=entities.filter(e=>e.type==='wall');
+    if(!walls.length){status('Dessinez d\'abord un plan avec des murs, ou générez un plan IA.');return;}
+    pushUndo();let count=0;
+    for(const w of walls){
+      const len=Math.hypot(w.x2-w.x1,w.y2-w.y1);if(len<0.1)continue;
+      const horizontal=Math.abs(w.x2-w.x1)>=Math.abs(w.y2-w.y1);
+      entities.push({type:'solid',kind:'box',
+        x:Math.min(w.x1,w.x2),y:Math.min(w.y1,w.y2),z:0,
+        w:horizontal?len:(w.thickness||0.2),d:horizontal?(w.thickness||0.2):len,h:3,
+        layer:'Murs',color:'#38bdf8',width:2,id:G.newId()});
+      count++;
+    }
+    autosave();mode3D=true;$('btn3D').classList.add('active');draw();
+    status('Maquette 3D générée : '+count+' murs montés à 3 m de hauteur.');
+  };
+  div.querySelector('#btnLegend').onclick=()=>{
+    const doors=entities.filter(e=>e.type==='door').length;
+    const windows=entities.filter(e=>e.type==='window').length;
+    const layers=[...new Set(entities.map(e=>e.layer).filter(Boolean))];
+    pushUndo();
+    const x=0,y=-4,st={layer:'Texte',color:'#e2e8f0',width:2};
+    entities.push({type:'rect',x1:x,y1:y,x2:x+8,y2:y+2.6,...st},
+      {type:'text',x:x+0.3,y:y+0.6,text:'LÉGENDE — VECTORA CAD',...st},
+      {type:'text',x:x+0.3,y:y+1.2,text:'Portes : '+doors+' · Fenêtres : '+windows,...st},
+      {type:'text',x:x+0.3,y:y+1.8,text:'Calques : '+layers.join(', '),...st},
+      {type:'text',x:x+0.3,y:y+2.4,text:'Niveau : '+div.querySelector('#levelSelect').value,...st});
+    autosave();draw();status('Légende et nomenclature ajoutées sous le plan.');
+  };
+  let light=false;
+  div.querySelector('#btnTheme').onclick=()=>{
+    light=!light;
+    document.body.style.filter=light?'invert(0.92) hue-rotate(180deg)':'';
+    status('Mode '+(light?'clair':'sombre')+' activé.');
+  };
+  // Poutre et dalle : vrais objets paramétriques
+  canvas.addEventListener('pointerdown',e=>{
+    if(e.button!==0||(tool!=='beam'&&tool!=='slab'))return;
+    e.stopImmediatePropagation();e.preventDefault();
+    const m=mousePos(e),p=snap(toWorld(m.x,m.y)),st=style();
+    if(!draft){draft={type:'rect',x1:p.x,y1:p.y,x2:p.x,y2:p.y,...st};
+      status((tool==='beam'?'Poutre':'Dalle')+' : cliquez le coin opposé.');return;}
+    const x1=Math.min(draft.x1,p.x),x2=Math.max(draft.x1,p.x);
+    const y1=Math.min(draft.y1,p.y),y2=Math.max(draft.y1,p.y);draft=null;
+    const h=tool==='beam'?0.4:0.15;
+    commit({type:'solid',kind:'box',x:x1,y:y1,z:tool==='beam'?2.6:0,
+      w:Math.max(0.1,x2-x1),d:Math.max(0.1,y2-y1),h,
+      layer:'Murs',color:tool==='beam'?'#fbbf24':'#94a3b8',width:2});
+    status((tool==='beam'?'Poutre':'Dalle')+' créée : '+(x2-x1).toFixed(2)+' × '+(y2-y1).toFixed(2)+
+      ' m, épaisseur '+h+' m.');
+  },true);
+  // Historique des commandes : flèche haut dans la ligne de commande
+  setTimeout(()=>{
+    const input=document.getElementById('commandInput');if(!input)return;
+    const history=[];let hIndex=-1;
+    input.addEventListener('keydown',e=>{
+      if(e.key==='Enter'&&input.value.trim()){history.push(input.value.trim());hIndex=history.length;}
+      if(e.key==='ArrowUp'&&history.length){e.preventDefault();
+        hIndex=Math.max(0,hIndex-1);input.value=history[hIndex]||'';}
+      if(e.key==='ArrowDown'&&history.length){e.preventDefault();
+        hIndex=Math.min(history.length,hIndex+1);input.value=history[hIndex]||'';}
+    });
+  },600);
+  draw();
+})();
