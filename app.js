@@ -759,3 +759,44 @@ $('fileInput').onchange=e=>{
   });
 };
 draw();
+
+/* Portes et fenêtres intelligentes : elles se placent sur le mur cliqué,
+   dans le sens du mur, en couleur bien visible. */
+const _entitySegmentsDoor = entitySegments;
+entitySegments = function (e) {
+  if (e.type === 'door' && e.angle) {
+    const rot = (x,y) => ({x: e.x + x*Math.cos(e.angle) - y*Math.sin(e.angle),
+                            y: e.y + x*Math.sin(e.angle) + y*Math.cos(e.angle)});
+    const seg = []; const a = rot(0,0), b = rot(e.size,0);
+    seg.push([a.x,a.y,b.x,b.y]);
+    let prev=null;
+    for (let i=0;i<=16;i++){ const t=i/16*Math.PI/2, q=rot(Math.cos(t)*e.size, -Math.sin(t)*e.size);
+      if(prev) seg.push([prev.x,prev.y,q.x,q.y]); prev=q; }
+    return seg;
+  }
+  return _entitySegmentsDoor(e);
+};
+function nearestWall(p){
+  let best=null, bd=1.2;
+  for (const e of entities) if (e.type==='wall'||e.type==='line') {
+    const d=distToSegment(p,e);
+    if(d<bd){ bd=d; best=e; }
+  }
+  return best;
+}
+canvas.addEventListener('pointerdown', e => {
+  if (tool!=='door' || e.button!==0) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  const m=mousePos(e), raw=toWorld(m.x,m.y), p=snap(raw);
+  const wall=nearestWall(raw);
+  let angle=0, x=p.x, y=p.y;
+  if (wall) {
+    angle=Math.atan2(wall.y2-wall.y1, wall.x2-wall.x1);
+    // projeter le clic sur le mur pour poser la porte exactement dessus
+    const dx=wall.x2-wall.x1, dy=wall.y2-wall.y1, len2=dx*dx+dy*dy||1;
+    let t=((raw.x-wall.x1)*dx+(raw.y-wall.y1)*dy)/len2; t=Math.max(0,Math.min(0.95,t));
+    x=wall.x1+t*dx; y=wall.y1+t*dy;
+  }
+  commit({type:'door',x,y,size:0.9,angle,layer:'Portes et fenêtres',color:'#fb923c',width:3});
+  status(wall?'Porte placée sur le mur, en orange.':'Porte placée. Cliquez sur un mur pour la placer dessus.');
+}, true);
