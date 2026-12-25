@@ -3,13 +3,43 @@
   "productName": "VECTORA CAD",
   "version": "1.0.0",
   "identifier": "com.vectora.cad",
-  "build": { "frontendDist": "../" },
+  "build": {
+    "frontendDist": "../dist",
+    "beforeBuildCommand": "node scripts/prepare-dist.js"
+  },
   "app": {
-    "windows": [{ "title": "VECTORA CAD", "width": 1400, "height": 900, "resizable": true }]
+    "windows": [
+      {
+        "title": "VECTORA CAD",
+        "width": 1400,
+        "height": 900,
+        "resizable": true
+      }
+    ]
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "msi", "deb", "appimage", "dmg"],
-    "fileAssociations": [{ "ext": ["vectora", "dxf"], "name": "Dessin VECTORA CAD" }]
+    "targets": [
+      "nsis",
+      "msi",
+      "deb",
+      "appimage",
+      "dmg"
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "vectora",
+          "dxf"
+        ],
+        "name": "Dessin VECTORA CAD"
+      }
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ]
   }
 }
