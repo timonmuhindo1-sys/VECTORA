@@ -66,3 +66,14 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = G;
   root.VectoraGeometry = G;
 })(typeof window !== 'undefined' ? window : globalThis);
+/* Fonctions de dessin 2D ajoutées au même moteur (étape 2) */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry;
+  if(!G)return;
+  G.chainSegments=function(points){const s=[];for(let i=0;i+1<points.length;i++)s.push([points[i],points[i+1]]);return s;};
+  G.rectCorners=function(a,b){return[{x:a.x,y:a.y},{x:b.x,y:a.y},{x:b.x,y:b.y},{x:a.x,y:b.y}];};
+  G.polygonPoints=function(center,radius,sides){const pts=[];for(let i=0;i<sides;i++){const a=i/sides*Math.PI*2-Math.PI/2;pts.push({x:center.x+Math.cos(a)*radius,y:center.y+Math.sin(a)*radius});}return pts;};
+  G.circlePoint=function(center,radius,angleDeg){return G.polar(center,radius,angleDeg);};
+  G.arcPoints=function(center,radius,a1,a2,steps){const pts=[];steps=steps||24;for(let i=0;i<=steps;i++){const a=a1+(a2-a1)*i/steps;pts.push({x:center.x+Math.cos(a)*radius,y:center.y+Math.sin(a)*radius});}return pts;};
+  G.lengthAngle=function(a,b){return{length:G.dist(a,b),angleDeg:G.angle(a,b)*180/Math.PI};};
+})();

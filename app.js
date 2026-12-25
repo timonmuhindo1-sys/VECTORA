@@ -1348,3 +1348,114 @@ draw();
   });
   draw();
 })();
+
+/* ===== Étape 2 : dessin 2D professionnel + Étape 3 : poignées ===== */
+(function step2and3(){
+  const G=window.VectoraGeometry;
+  // LINE en chaîne : segments continus, Entrée ou Échap pour terminer
+  canvas.addEventListener('pointerdown',e=>{
+    if(tool!=='line'||e.button!==0)return;
+    e.stopImmediatePropagation();e.preventDefault();
+    const m=mousePos(e),p=snap(toWorld(m.x,m.y));
+    if(!draft){draft={type:'line',x1:p.x,y1:p.y,x2:p.x,y2:p.y,...style()};
+      status('LINE : cliquez le point suivant, ou tapez des coordonnées. Entrée pour terminer.');return;}
+    draft.x2=p.x;draft.y2=p.y;
+    const seg={...draft};delete seg.id;
+    const st={layer:seg.layer,color:seg.color,width:seg.width};
+    commit(seg);
+    draft={type:'line',x1:p.x,y1:p.y,x2:p.x,y2:p.y,...st};
+    status('LINE : segment créé. Continuez, ou Entrée pour terminer.');
+  },true);
+  // Entrée termine LINE / PLINE / SPLINE ; Échap annule
+  addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&draft){
+      if(tool==='line'){draft=null;draw();status('LINE terminé.');}
+      else if((tool==='polyline'||tool==='spline')&&draft.points&&draft.points.length>1){
+        commit(draft);status('Terminé.');}
+    }
+    if(e.key==='Escape'){draft=null;draw();status('Commande annulée.');}
+  });
+  // Aperçu dynamique : longueur et angle près du curseur
+  canvas.addEventListener('pointermove',e=>{
+    if(!draft)return;
+    const m=mousePos(e);
+    ctx.save();ctx.fillStyle='rgba(11,18,32,.9)';ctx.strokeStyle='#38bdf8';
+    let text='';
+    if(draft.type==='line'||draft.type==='dimension'||draft.type==='wall'){
+      const la=G.lengthAngle({x:draft.x1,y:draft.y1},{x:draft.x2,y:draft.y2});
+      text='Longueur '+la.length.toFixed(2)+' · Angle '+la.angleDeg.toFixed(1)+'°';
+    } else if(draft.type==='circle'||draft.type==='donut'){
+      text='Rayon '+Math.abs(draft.r).toFixed(2)+' · Diamètre '+(2*Math.abs(draft.r)).toFixed(2);
+    } else if(draft.type==='rect'){
+      const w=Math.abs(draft.x2-draft.x1),h=Math.abs(draft.y2-draft.y1);
+      text=w.toFixed(2)+' × '+h.toFixed(2)+' · Surface '+(w*h).toFixed(2);
+    }
+    if(text){ctx.font='13px system-ui';const w=ctx.measureText(text).width+16;
+      ctx.fillRect(m.x+14,m.y+14,w,24);ctx.strokeRect(m.x+14,m.y+14,w,24);
+      ctx.fillStyle='#bae6fd';ctx.textAlign='left';ctx.fillText(text,m.x+22,m.y+30);}
+    ctx.restore();
+  });
+  // Saisie numérique du rayon pendant CIRCLE (nombre seul + Entrée)
+  setTimeout(()=>{
+    const input=document.getElementById('commandInput');if(!input)return;
+    input.addEventListener('keydown',e=>{
+      if(e.key!=='Enter')return;
+      const raw=input.value.trim();
+      if(!/^-?[\d.]+$/.test(raw)||!draft)return;
+      e.stopImmediatePropagation();input.value='';
+      const v=parseFloat(raw);
+      if(draft.type==='circle'||draft.type==='donut'){draft.r=Math.abs(v);commit(draft);status('Cercle créé, rayon '+Math.abs(v));}
+      else if(draft.type==='line'){
+        const ang=Math.atan2(draft.y2-draft.y1,draft.x2-draft.x1);
+        const p={x:draft.x1+Math.cos(ang)*v,y:draft.y1+Math.sin(ang)*v};
+        draft.x2=p.x;draft.y2=p.y;const seg={...draft};delete seg.id;
+        const st={layer:seg.layer,color:seg.color,width:seg.width};
+        commit(seg);draft={type:'line',x1:p.x,y1:p.y,x2:p.x,y2:p.y,...st};
+        status('Segment de longueur '+v+' créé.');
+      }
+    },true);
+  },400);
+
+  /* Étape 3 : poignées de modification sur l'objet sélectionné */
+  function gripsOf(en){
+    const g=[];
+    if(en.x1!==undefined)g.push({x:en.x1,y:en.y1,key:'p1'},{x:en.x2,y:en.y2,key:'p2'});
+    if(en.cx!==undefined)g.push({x:en.cx,y:en.cy,key:'center'});
+    if(en.points)en.points.forEach((p,i)=>g.push({x:p.x,y:p.y,key:'pt'+i}));
+    if(en.x!==undefined&&en.y!==undefined&&en.type!=='rect')g.push({x:en.x,y:en.y,key:'pos'});
+    return g;
+  }
+  let gripDrag=null;
+  canvas.addEventListener('pointerdown',e=>{
+    if(tool!=='select'||e.button!==0||selected<0||!entities[selected])return;
+    const m=mousePos(e),raw=toWorld(m.x,m.y);
+    for(const g of gripsOf(entities[selected])){
+      if(Math.hypot(raw.x-g.x,raw.y-g.y)<10/view.scale){
+        e.stopImmediatePropagation();e.preventDefault();
+        pushUndo();gripDrag={index:selected,key:g.key};
+        status('Poignée : glissez pour modifier l\'objet.');return;
+      }
+    }
+  },true);
+  canvas.addEventListener('pointermove',e=>{
+    if(selected>=0&&entities[selected]&&tool==='select'){
+      ctx.save();ctx.fillStyle='#38bdf8';ctx.strokeStyle='#e0f2fe';
+      for(const g of gripsOf(entities[selected])){
+        const s=toScreen(g.x,g.y);ctx.fillRect(s.x-5,s.y-5,10,10);ctx.strokeRect(s.x-5,s.y-5,10,10);
+      }
+      ctx.restore();
+    }
+    if(!gripDrag)return;
+    const m=mousePos(e),p=snap(toWorld(m.x,m.y)),en=entities[gripDrag.index];
+    if(gripDrag.key==='p1'){en.x1=p.x;en.y1=p.y;}
+    else if(gripDrag.key==='p2'){en.x2=p.x;en.y2=p.y;}
+    else if(gripDrag.key==='center'){en.cx=p.x;en.cy=p.y;}
+    else if(gripDrag.key==='pos'){en.x=p.x;en.y=p.y;}
+    else if(gripDrag.key.startsWith('pt')){const i=+gripDrag.key.slice(2);en.points[i]={x:p.x,y:p.y};}
+    draw();
+  });
+  addEventListener('pointerup',()=>{
+    if(gripDrag){gripDrag=null;autosave();draw();status('Objet modifié par poignée.');}
+  });
+  draw();
+})();
