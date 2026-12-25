@@ -1230,3 +1230,121 @@ updateDraft=function(p){
   });
 })();
 draw();
+
+/* ===== Étape 1 Ultimate : identifiants, sélection par fenêtre,
+   saisie de coordonnées, marqueur OSNAP ===== */
+(function ultimateStep1(){
+  const G=window.VectoraGeometry;
+  // chaque objet reçoit un identifiant unique et persistant
+  const ensureIds=()=>{let changed=false;
+    for(const e of entities) if(!e.id){e.id=G.newId();changed=true;}
+    return changed;};
+  ensureIds();
+  const _commit=commit;
+  commit=function(ent){ if(!ent.id)ent.id=G.newId(); _commit(ent); };
+  const _autosave=autosave;
+  autosave=function(){ ensureIds(); _autosave(); };
+
+  // Sélection multiple par fenêtre (gauche→droite) et croisement (droite→gauche)
+  window.__vectoraMulti=new Set();
+  let dragStart=null, dragNow=null;
+  canvas.addEventListener('pointerdown',e=>{
+    if(tool!=='select'||e.button!==0)return;
+    dragStart=mousePos(e); dragNow=dragStart;
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!dragStart)return;
+    dragNow=mousePos(e);
+    draw();
+    const x=Math.min(dragStart.x,dragNow.x),y=Math.min(dragStart.y,dragNow.y);
+    const w=Math.abs(dragNow.x-dragStart.x),h=Math.abs(dragNow.y-dragStart.y);
+    const crossing=dragNow.x<dragStart.x;
+    ctx.save();
+    ctx.fillStyle=crossing?'rgba(52,211,153,.15)':'rgba(56,189,248,.15)';
+    ctx.strokeStyle=crossing?'#34d399':'#38bdf8';
+    ctx.setLineDash(crossing?[6,4]:[]);
+    ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
+    ctx.restore();
+  });
+  canvas.addEventListener('pointerup',e=>{
+    if(!dragStart||tool!=='select')return;
+    const end=mousePos(e);
+    const moved=Math.hypot(end.x-dragStart.x,end.y-dragStart.y);
+    const start=dragStart; dragStart=null;
+    if(moved<6)return; // simple clic : sélection normale déjà faite
+    const a=toWorld(Math.min(start.x,end.x),Math.min(start.y,end.y));
+    const b=toWorld(Math.max(start.x,end.x),Math.max(start.y,end.y));
+    const crossing=end.x<start.x;
+    const inside=p=>p.x>=a.x&&p.x<=b.x&&p.y>=a.y&&p.y<=b.y;
+    window.__vectoraMulti.clear();
+    entities.forEach((en,i)=>{
+      const pts=[];
+      if(en.x1!==undefined)pts.push({x:en.x1,y:en.y1},{x:en.x2,y:en.y2});
+      if(en.cx!==undefined)pts.push({x:en.cx,y:en.cy});
+      if(en.points)pts.push(...en.points);
+      if(en.x!==undefined&&en.y!==undefined)pts.push({x:en.x,y:en.y});
+      if(!pts.length)return;
+      const ok=crossing?pts.some(inside):pts.every(inside);
+      if(ok)window.__vectoraMulti.add(i);
+    });
+    selected=window.__vectoraMulti.size?[...window.__vectoraMulti][0]:-1;
+    draw();
+    // surligner la sélection multiple
+    ctx.save();ctx.strokeStyle='#facc15';ctx.lineWidth=2;
+    for(const i of window.__vectoraMulti){
+      const c=entityCenter(entities[i]),s=toScreen(c.x,c.y);
+      ctx.strokeRect(s.x-7,s.y-7,14,14);
+    }
+    ctx.restore();
+    status(window.__vectoraMulti.size+' objet(s) sélectionné(s) '+(crossing?'(croisement)':'(fenêtre)')+'. Suppr pour effacer.');
+  });
+  const _delete=$('btnDelete').onclick;
+  $('btnDelete').onclick=()=>{
+    if(window.__vectoraMulti.size>1){
+      pushUndo();
+      entities=entities.filter((_,i)=>!window.__vectoraMulti.has(i));
+      window.__vectoraMulti.clear();selected=-1;autosave();draw();
+      status('Objets sélectionnés supprimés.');return;
+    }
+    _delete();
+  };
+
+  // Saisie de coordonnées dans la ligne de commande : 3,4  @1,2  5<45  @5<45
+  setTimeout(()=>{
+    const input=document.getElementById('commandInput'); if(!input)return;
+    input.addEventListener('keydown',e=>{
+      if(e.key!=='Enter')return;
+      const raw=input.value.trim();
+      if(!/^@?-?[\d.]+\s*[,<]/.test(raw))return;
+      e.stopImmediatePropagation();
+      let base=null;
+      if(draft){
+        if(draft.x1!==undefined)base={x:draft.x1,y:draft.y1};
+        else if(draft.cx!==undefined)base={x:draft.cx,y:draft.cy};
+        else if(draft.points&&draft.points.length)base=draft.points[draft.points.length-1];
+      }
+      const p=G.parseCoordinate(raw,base);
+      input.value='';
+      if(!p){status('Coordonnées non comprises. Exemples : 3,4 · @1,2 · 5<45');return;}
+      const s=toScreen(p.x,p.y),r=canvas.getBoundingClientRect();
+      canvas.dispatchEvent(new PointerEvent('pointerdown',
+        {clientX:r.left+s.x,clientY:r.top+s.y,button:0,bubbles:true}));
+      status('Point saisi : X '+p.x.toFixed(2)+' · Y '+p.y.toFixed(2));
+    },true);
+    input.placeholder='Commande (LINE, MUR…) ou coordonnées : 3,4 · @1,2 · 5<45';
+  },300);
+
+  // Marqueur OSNAP visible quand le curseur accroche un point géométrique
+  canvas.addEventListener('pointermove',e=>{
+    if(dragStart)return;
+    const m=mousePos(e),raw=toWorld(m.x,m.y),p=snap(raw);
+    if(Math.hypot(p.x-raw.x,p.y-raw.y)>0.001&&Math.hypot(p.x-raw.x,p.y-raw.y)<0.4){
+      const s=toScreen(p.x,p.y);
+      ctx.save();ctx.strokeStyle='#34d399';ctx.lineWidth=2;
+      ctx.strokeRect(s.x-7,s.y-7,14,14);
+      ctx.beginPath();ctx.moveTo(s.x-11,s.y);ctx.lineTo(s.x+11,s.y);
+      ctx.moveTo(s.x,s.y-11);ctx.lineTo(s.x,s.y+11);ctx.stroke();ctx.restore();
+    }
+  });
+  draw();
+})();
