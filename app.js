@@ -66,8 +66,8 @@ function drawEntity(e, highlight) {
     if (e.type === 'dimension') {
       const d = Math.hypot(e.x2 - e.x1, e.y2 - e.y1);
       for (const p of [a, b]) { ctx.beginPath(); ctx.moveTo(p.x - 5, p.y + 5); ctx.lineTo(p.x + 5, p.y - 5); ctx.stroke(); }
-      ctx.font = '13px system-ui'; ctx.textAlign = 'center';
-      ctx.fillText(d.toFixed(2) + ' ' + $('unitSelect').value, (a.x + b.x) / 2, (a.y + b.y) / 2 - 8);
+      ctx.font = ((window.__dimStyle&&window.__dimStyle.textHeight)||13)+'px system-ui'; ctx.textAlign = 'center';
+      ctx.fillText(d.toFixed((window.__dimStyle&&window.__dimStyle.precision)??2) + ' ' + $('unitSelect').value, (a.x + b.x) / 2, (a.y + b.y) / 2 - 8);
     }
   } else if (e.type === 'rect') {
     const a = toScreen(e.x1, e.y1), b = toScreen(e.x2, e.y2);
@@ -1590,4 +1590,266 @@ draw();
     ctx.restore();
   });
   updatePrompt();draw();
+})();
+
+/* ===== Étapes 6-9 : calques pro, propriétés, cotations associatives, blocs ===== */
+(function steps6to9(){
+  const G=window.VectoraGeometry;
+  // Propriétés par calque : type de ligne, épaisseur, transparence
+  let layerProps={};
+  try{layerProps=JSON.parse(localStorage.getItem('vectora-layer-props')||'{}');}catch(e){}
+  const saveLayerProps=()=>{try{localStorage.setItem('vectora-layer-props',JSON.stringify(layerProps));}catch(e){}};
+  window.__dimStyle={precision:2,textHeight:13};
+  try{Object.assign(window.__dimStyle,JSON.parse(localStorage.getItem('vectora-dim-style')||'{}'));}catch(e){}
+
+  // Le dessin respecte type de ligne et transparence du calque
+  const _drawEnt=drawEntity;
+  drawEntity=function(e,highlight){
+    const lp=layerProps[e.layer]||{};
+    ctx.save();
+    if(lp.transparency)ctx.globalAlpha=1-lp.transparency;
+    if(lp.linetype==='dashed')ctx.setLineDash([8,5]);
+    else if(lp.linetype==='dotted')ctx.setLineDash([2,4]);
+    else if(lp.linetype==='dashdot')ctx.setLineDash([10,4,2,4]);
+    _drawEnt(e,highlight);
+    ctx.restore();
+  };
+  // Calque verrouillé : objets non sélectionnables/modifiables
+  const _hit=hitTest;
+  hitTest=function(p){
+    const i=_hit(p);
+    if(i>=0&&window.__vectoraLocked&&window.__vectoraLocked.has(entities[i].layer)){
+      status('Calque verrouillé : '+entities[i].layer+'. Déverrouillez-le pour modifier.');
+      return -1;
+    }
+    return i;
+  };
+
+  // Panneau : calques pro + propriétés détaillées + style de cotation + blocs
+  const panel=$('panel');const div=document.createElement('div');
+  div.innerHTML='<h3>Calque professionnel</h3>'+
+    '<input id="layerFilter" placeholder="Filtrer les calques…" style="width:100%;background:#16263f;color:#e2e8f0;border:1px solid #2b4a73;border-radius:8px;padding:7px;margin-bottom:6px">'+
+    '<select id="proLayer"></select>'+
+    '<label>Type de ligne <select id="layerLinetype"><option value="continuous">Continue</option><option value="dashed">Tirets</option><option value="dotted">Pointillés</option><option value="dashdot">Mixte</option></select></label>'+
+    '<label>Épaisseur du calque <input type="range" id="layerWidth" min="1" max="8" value="2"></label>'+
+    '<label>Transparence <input type="range" id="layerTransp" min="0" max="80" value="0"></label>'+
+    '<button id="btnRenameLayer" style="width:100%;margin:4px 0">Renommer le calque</button>'+
+    '<button id="btnDeleteLayer" style="width:100%;margin:4px 0">Supprimer le calque</button>'+
+    '<button id="btnMoveToLayer" style="width:100%;margin:4px 0">Déplacer la sélection vers ce calque</button>'+
+    '<h3>Style de cotation</h3>'+
+    '<label>Précision <select id="dimPrecision"><option>0</option><option>1</option><option selected>2</option><option>3</option></select></label>'+
+    '<label>Hauteur du texte <input type="range" id="dimTextH" min="9" max="24" value="13"></label>'+
+    '<h3>Propriétés détaillées</h3><div id="propsDetail" class="note">Sélectionnez un objet.</div>'+
+    '<div id="propsEdit"></div>'+
+    '<h3>Blocs</h3>'+
+    '<button id="btnMakeBlock" style="width:100%;margin:4px 0">Créer un bloc depuis la sélection</button>'+
+    '<select id="blockList"></select>'+
+    '<button id="btnInsertBlock" style="width:100%;margin:4px 0">Insérer le bloc (puis cliquez)</button>';
+  panel.appendChild(div);
+  const proLayer=div.querySelector('#proLayer');
+  function refreshLayers(filter){
+    proLayer.innerHTML='';
+    for(const name of Object.keys(layerColors)){
+      if(filter&&!name.toLowerCase().includes(filter.toLowerCase()))continue;
+      const o=document.createElement('option');o.value=name;o.textContent=name;proLayer.appendChild(o);
+    }
+    proLayer.value=$('layerSelect').value;
+    syncLayerControls();
+  }
+  function syncLayerControls(){
+    const lp=layerProps[proLayer.value]||{};
+    div.querySelector('#layerLinetype').value=lp.linetype||'continuous';
+    div.querySelector('#layerWidth').value=lp.width||2;
+    div.querySelector('#layerTransp').value=(lp.transparency||0)*100;
+  }
+  proLayer.onchange=()=>{$('layerSelect').value=proLayer.value;
+    $('colorInput').value=layerColors[proLayer.value]||'#38bdf8';syncLayerControls();
+    status('Calque courant : '+proLayer.value);};
+  div.querySelector('#layerFilter').oninput=e=>refreshLayers(e.target.value);
+  const applyLayerProp=(key,val)=>{
+    const name=proLayer.value;layerProps[name]=layerProps[name]||{};
+    layerProps[name][key]=val;saveLayerProps();
+    if(key==='width')entities.forEach(e=>{if(e.layer===name)e.width=val;});
+    autosave();draw();
+  };
+  div.querySelector('#layerLinetype').onchange=e=>applyLayerProp('linetype',e.target.value);
+  div.querySelector('#layerWidth').oninput=e=>applyLayerProp('width',+e.target.value);
+  div.querySelector('#layerTransp').oninput=e=>applyLayerProp('transparency',+e.target.value/100);
+  div.querySelector('#btnRenameLayer').onclick=()=>{
+    const old=proLayer.value,nw=prompt('Nouveau nom du calque :',old);
+    if(!nw||nw===old||layerColors[nw])return;
+    layerColors[nw]=layerColors[old];delete layerColors[old];
+    if(layerProps[old]){layerProps[nw]=layerProps[old];delete layerProps[old];saveLayerProps();}
+    entities.forEach(e=>{if(e.layer===old)e.layer=nw;});
+    [...$('layerSelect').options].forEach(o=>{if(o.value===old){o.value=nw;o.textContent=nw;}});
+    $('layerSelect').value=nw;refreshLayers();autosave();draw();
+    status('Calque renommé : '+nw);
+  };
+  div.querySelector('#btnDeleteLayer').onclick=()=>{
+    const name=proLayer.value;
+    if(entities.some(e=>e.layer===name)){alert('Ce calque contient des objets. Déplacez-les d\'abord.');return;}
+    delete layerColors[name];delete layerProps[name];saveLayerProps();
+    [...$('layerSelect').options].forEach(o=>{if(o.value===name)o.remove();});
+    refreshLayers();status('Calque supprimé : '+name);
+  };
+  div.querySelector('#btnMoveToLayer').onclick=()=>{
+    const idx=window.__vectoraMulti&&window.__vectoraMulti.size?[...window.__vectoraMulti]:(selected>=0?[selected]:[]);
+    if(!idx.length){status('Sélectionnez d\'abord des objets.');return;}
+    pushUndo();idx.forEach(i=>{entities[i].layer=proLayer.value;entities[i].color=layerColors[proLayer.value];});
+    autosave();draw();status(idx.length+' objet(s) déplacé(s) vers '+proLayer.value);
+  };
+  div.querySelector('#dimPrecision').onchange=e=>{window.__dimStyle.precision=+e.target.value;
+    localStorage.setItem('vectora-dim-style',JSON.stringify(window.__dimStyle));draw();};
+  div.querySelector('#dimTextH').oninput=e=>{window.__dimStyle.textHeight=+e.target.value;
+    localStorage.setItem('vectora-dim-style',JSON.stringify(window.__dimStyle));draw();};
+  refreshLayers();
+
+  // Propriétés détaillées + édition géométrique
+  function describe(e){
+    const lines=['Type : '+e.type,'Identifiant : '+(e.id||'-'),'Calque : '+(e.layer||'-'),
+      'Couleur : '+e.color,'Épaisseur : '+(e.width||2)];
+    if(e.x1!==undefined){
+      const la=G.lengthAngle({x:e.x1,y:e.y1},{x:e.x2,y:e.y2});
+      lines.push('Départ : '+e.x1.toFixed(2)+', '+e.y1.toFixed(2),
+        'Arrivée : '+e.x2.toFixed(2)+', '+e.y2.toFixed(2),
+        'Longueur : '+la.length.toFixed(2),'Angle : '+la.angleDeg.toFixed(1)+'°');
+      if(e.type==='rect'){const w=Math.abs(e.x2-e.x1),h=Math.abs(e.y2-e.y1);
+        lines.push('Largeur : '+w.toFixed(2),'Hauteur : '+h.toFixed(2),
+          'Surface : '+(w*h).toFixed(2),'Périmètre : '+(2*(w+h)).toFixed(2));}
+    }
+    if(e.cx!==undefined)lines.push('Centre : '+e.cx.toFixed(2)+', '+e.cy.toFixed(2),
+      'Rayon : '+Math.abs(e.r||e.rx||0).toFixed(2),'Diamètre : '+(2*Math.abs(e.r||e.rx||0)).toFixed(2));
+    if(e.points){lines.push('Points : '+e.points.length,
+      'Périmètre : '+G.polygonPerimeter(e.points,false).toFixed(2));}
+    return lines.join('<br>');
+  }
+  setInterval(()=>{
+    const box=div.querySelector('#propsDetail'),edit=div.querySelector('#propsEdit');
+    if(selected<0||!entities[selected]){box.textContent='Sélectionnez un objet.';edit.innerHTML='';return;}
+    const e=entities[selected];
+    box.innerHTML=describe(e);
+    if(edit.dataset.forId!==e.id){
+      edit.dataset.forId=e.id;edit.innerHTML='';
+      const fields=[];
+      if(e.x1!==undefined)fields.push(['x1','X départ'],['y1','Y départ'],['x2','X arrivée'],['y2','Y arrivée']);
+      if(e.cx!==undefined)fields.push(['cx','Centre X'],['cy','Centre Y']);
+      if(e.r!==undefined)fields.push(['r','Rayon']);
+      for(const [key,label] of fields){
+        const row=document.createElement('label');
+        row.innerHTML=label+' <input type="number" step="0.1" value="'+(+e[key]).toFixed(2)+'" style="width:90px;background:#16263f;color:#e2e8f0;border:1px solid #2b4a73;border-radius:6px;padding:4px">';
+        row.querySelector('input').onchange=ev=>{
+          pushUndo();entities[selected][key]=parseFloat(ev.target.value)||0;
+          autosave();draw();status('Propriété modifiée : '+label);
+        };
+        edit.appendChild(row);
+      }
+    }
+  },600);
+
+  /* Cotations associatives : la cotation suit les points des objets cotés */
+  function nearestEndpoint(p){
+    let best=null,bd=0.6;
+    for(const e of entities){
+      const cand=[];
+      if(e.x1!==undefined)cand.push([{x:e.x1,y:e.y1},'p1'],[{x:e.x2,y:e.y2},'p2']);
+      if(e.cx!==undefined)cand.push([{x:e.cx,y:e.cy},'center']);
+      for(const [q,key] of cand){const d=Math.hypot(p.x-q.x,p.y-q.y);
+        if(d<bd){bd=d;best={id:e.id,key,point:q};}}
+    }
+    return best;
+  }
+  function pointOf(ref){
+    const e=entities.find(x=>x.id===ref.id);if(!e)return null;
+    if(ref.key==='p1')return{x:e.x1,y:e.y1};
+    if(ref.key==='p2')return{x:e.x2,y:e.y2};
+    if(ref.key==='center')return{x:e.cx,y:e.cy};
+    return null;
+  }
+  const _commitDim=commit;
+  commit=function(ent){
+    if(ent.type==='dimension'){
+      const r1=nearestEndpoint({x:ent.x1,y:ent.y1}),r2=nearestEndpoint({x:ent.x2,y:ent.y2});
+      if(r1)ent.ref1={id:r1.id,key:r1.key};
+      if(r2)ent.ref2={id:r2.id,key:r2.key};
+      ent.associative=!!(r1||r2);
+    }
+    _commitDim(ent);
+  };
+  setInterval(()=>{
+    let changed=false;
+    for(const e of entities)if(e.type==='dimension'&&e.associative){
+      if(e.ref1){const p=pointOf(e.ref1);if(p&&(p.x!==e.x1||p.y!==e.y1)){e.x1=p.x;e.y1=p.y;changed=true;}}
+      if(e.ref2){const p=pointOf(e.ref2);if(p&&(p.x!==e.x2||p.y!==e.y2)){e.x2=p.x;e.y2=p.y;changed=true;}}
+    }
+    if(changed)draw();
+  },500);
+
+  /* Blocs professionnels : définition commune + instances */
+  let blockDefs={};
+  try{blockDefs=JSON.parse(localStorage.getItem('vectora-blocks')||'{}');}catch(e){}
+  const blockList=div.querySelector('#blockList');
+  function refreshBlocks(){
+    blockList.innerHTML='';
+    for(const name of Object.keys(blockDefs)){
+      const o=document.createElement('option');o.value=name;o.textContent=name;blockList.appendChild(o);
+    }
+    if(!Object.keys(blockDefs).length){
+      const o=document.createElement('option');o.textContent='(aucun bloc)';blockList.appendChild(o);
+    }
+  }
+  refreshBlocks();
+  div.querySelector('#btnMakeBlock').onclick=()=>{
+    const idx=window.__vectoraMulti&&window.__vectoraMulti.size?[...window.__vectoraMulti]:(selected>=0?[selected]:[]);
+    if(!idx.length){status('Sélectionnez d\'abord les objets du bloc.');return;}
+    const name=prompt('Nom du bloc :');if(!name)return;
+    const objs=idx.map(i=>entities[i]);
+    const cx=objs.reduce((a,e)=>a+entityCenter(e).x,0)/objs.length;
+    const cy=objs.reduce((a,e)=>a+entityCenter(e).y,0)/objs.length;
+    blockDefs[name]=objs.map(e=>transformEntity(JSON.parse(JSON.stringify(e)),(x,y)=>({x:x-cx,y:y-cy})));
+    localStorage.setItem('vectora-blocks',JSON.stringify(blockDefs));
+    refreshBlocks();status('Bloc créé : '+name+' ('+objs.length+' objets)');
+  };
+  let insertingBlock=null;
+  div.querySelector('#btnInsertBlock').onclick=()=>{
+    if(!blockDefs[blockList.value]){status('Créez d\'abord un bloc.');return;}
+    insertingBlock=blockList.value;
+    status('Cliquez le point d\'insertion du bloc '+insertingBlock);
+  };
+  canvas.addEventListener('pointerdown',e=>{
+    if(!insertingBlock||e.button!==0)return;
+    e.stopImmediatePropagation();e.preventDefault();
+    const m=mousePos(e),p=snap(toWorld(m.x,m.y));
+    const scale=parseFloat(prompt('Échelle du bloc :','1'))||1;
+    const angle=parseFloat(prompt('Rotation du bloc (degrés) :','0'))||0;
+    commit({type:'blockInstance',name:insertingBlock,x:p.x,y:p.y,scale,angle,
+      layer:$('layerSelect').value,color:$('colorInput').value,width:2});
+    status('Bloc inséré : '+insertingBlock);
+    insertingBlock=null;
+  },true);
+  const _segsB=entitySegments;
+  entitySegments=function(e){
+    if(e.type==='blockInstance'&&blockDefs[e.name]){
+      const seg=[];
+      for(const child of blockDefs[e.name]){
+        for(const s of _segsB(child)){
+          const a=G.blockTransform({x:s[0],y:s[1]},{x:e.x,y:e.y},e.scale,e.angle);
+          const b=G.blockTransform({x:s[2],y:s[3]},{x:e.x,y:e.y},e.scale,e.angle);
+          seg.push([a.x,a.y,b.x,b.y]);
+        }
+      }
+      return seg;
+    }
+    return _segsB(e);
+  };
+  const _drawB=drawEntity;
+  drawEntity=function(e,highlight){
+    if(e.type==='blockInstance'){
+      ctx.strokeStyle=highlight?'#facc15':e.color;ctx.lineWidth=(e.width||2)+(highlight?1:0);
+      ctx.beginPath();
+      for(const s of entitySegments(e)){const a=toScreen(s[0],s[1]),b=toScreen(s[2],s[3]);
+        ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
+      ctx.stroke();
+    } else _drawB(e,highlight);
+  };
+  draw();
 })();

@@ -99,3 +99,17 @@
     return{x:base.x+Math.cos(ang)*len,y:base.y+Math.sin(ang)*len};
   };
 })();
+/* Étapes 6-9 : cotations et blocs (fonctions pures testables) */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry;if(!G)return;
+  G.dimensionValue=function(a,b,mode){
+    if(mode==='linear-x')return Math.abs(b.x-a.x);
+    if(mode==='linear-y')return Math.abs(b.y-a.y);
+    return G.dist(a,b);
+  };
+  G.blockTransform=function(point,insert,scale,angleDeg){
+    const a=(angleDeg||0)*Math.PI/180,s=scale||1;
+    return{x:insert.x+(point.x*Math.cos(a)-point.y*Math.sin(a))*s,
+           y:insert.y+(point.x*Math.sin(a)+point.y*Math.cos(a))*s};
+  };
+})();
