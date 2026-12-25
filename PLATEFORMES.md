@@ -47,3 +47,22 @@ construits ni testés**. Le code, la configuration Tauri et l'interface
 tactile sont prêts ; la construction doit se faire sur une machine
 équipée (ou un service de build), puis être testée sur un vrai
 téléphone Android et un vrai Windows avant toute annonce.
+
+## Compilation cloud automatique (GitHub Actions)
+Deux workflows sont dans `.github/workflows/` :
+- `build-android.yml` : construit l'APK Android sur un serveur Ubuntu
+  avec Java 17, le SDK/NDK Android et Rust, après les tests.
+- `build-windows.yml` : construit l'installeur Windows (NSIS/MSI) sur
+  un serveur Windows, après les tests.
+
+Pour lancer une compilation :
+1. Ouvrir le dépôt GitHub → onglet **Actions**.
+2. Choisir « VECTORA CAD Android » ou « VECTORA CAD Windows ».
+3. Cliquer **Run workflow**.
+4. À la fin, télécharger le fichier dans **Artifacts** :
+   `VECTORA-CAD-Android-APK` ou `VECTORA-CAD-Windows`.
+
+Installation : sur Android, ouvrir l'APK téléchargé et autoriser
+l'installation ; sur Windows, lancer l'installeur `.exe`/`.msi`.
+L'APK généré est une version de test (debug) ; une version signée
+pour le Play Store demandera une clé de signature personnelle.
