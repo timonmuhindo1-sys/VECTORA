@@ -41,3 +41,17 @@ footer{display:flex;gap:22px;padding:7px 14px;background:#0f1b31;border-top:1px 
 #modelTabs{display:flex;gap:4px;background:#0b1220;padding:4px 12px 0}
 #modelTabs button{border-radius:6px 6px 0 0;font-size:12px}
 #modelTabs button.active{background:#0284c7}
+
+/* ===== Android / tactile : même moteur, interface adaptée ===== */
+#touchControls{display:none}
+@media (max-width:820px){
+  main{flex-direction:column}
+  #toolbar{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;width:100%;padding:6px}
+  #toolbar .tool{min-width:56px;min-height:56px;font-size:18px}
+  #panel{width:100%;max-height:38vh;border-left:none;border-top:1px solid #1e3a5f}
+  #canvasWrap{min-height:52vh}
+  button{min-height:44px}
+  #ribbon{overflow-x:auto;flex-wrap:nowrap}
+  #touchControls{display:flex;position:absolute;right:10px;bottom:14px;gap:8px;z-index:20}
+  #touchControls button{width:52px;height:52px;border-radius:50%;font-size:20px;background:rgba(15,27,49,.92);border:1px solid #2b4a73}
+}

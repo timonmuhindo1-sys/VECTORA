@@ -2347,3 +2347,35 @@ draw();
   },600);
   draw();
 })();
+
+/* ===== Android tactile : zoom, déplacement, rotation 3D au doigt ===== */
+(function touchControls(){
+  const wrap=$('canvasWrap');wrap.style.position='relative';
+  const bar=document.createElement('div');bar.id='touchControls';
+  bar.innerHTML='<button id="tcZoomIn" title="Zoomer">+</button>'+
+    '<button id="tcZoomOut" title="Dézoomer">−</button>'+
+    '<button id="tcPan" title="Déplacer la vue">✋</button>'+
+    '<button id="tcFit" title="Tout voir">⛶</button>';
+  wrap.appendChild(bar);
+  const zoomBy=f=>{const c=canvas.getBoundingClientRect();
+    zoomAt(c.width/2,c.height/2,f);};
+  bar.querySelector('#tcZoomIn').onclick=()=>zoomBy(1.3);
+  bar.querySelector('#tcZoomOut').onclick=()=>zoomBy(1/1.3);
+  bar.querySelector('#tcFit').onclick=()=>$('btnZoomFit').click();
+  bar.querySelector('#tcPan').onclick=()=>{
+    document.querySelector('[data-tool="pan"]')?.click();
+    status('Mode déplacement : glissez le doigt sur le dessin.');
+  };
+  // Pincement à deux doigts pour zoomer
+  let pinchDist=0;
+  canvas.addEventListener('touchmove',e=>{
+    if(e.touches.length===2){
+      e.preventDefault();
+      const[a,b]=e.touches;
+      const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
+      if(pinchDist)zoomBy(d/pinchDist);
+      pinchDist=d;
+    }
+  },{passive:false});
+  canvas.addEventListener('touchend',()=>pinchDist=0);
+})();
