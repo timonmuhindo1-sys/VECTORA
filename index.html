@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VECTORA — Dessin technique 2D et 3D</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="logo">VECTORA</div>
+  <div class="subtitle">Dessin technique · CAO 2D et 3D · SVG / DXF</div>
+  <div class="spacer"></div>
+  <button id="btnNew" title="Nouveau dessin">Nouveau</button>
+  <button id="btnSave" title="Sauvegarder le travail">💾 Sauvegarder</button>
+  <button id="btnOpen" title="Ouvrir un travail sauvegardé">Ouvrir</button>
+  <input type="file" id="fileInput" accept=".json,.vectora" hidden>
+  <button id="btnSVG">Exporter SVG</button>
+  <button id="btnDXF" class="primary">Exporter DXF</button>
+</header>
+<main>
+  <nav id="tools">
+    <button data-tool="select" class="tool active" title="Sélectionner (V)">↖<span>Sélection</span></button>
+    <button data-tool="line" class="tool" title="Ligne (L)">╱<span>Ligne</span></button>
+    <button data-tool="rect" class="tool" title="Rectangle (R)">▭<span>Rectangle</span></button>
+    <button data-tool="circle" class="tool" title="Cercle (C)">○<span>Cercle</span></button>
+    <button data-tool="polyline" class="tool" title="Polyligne (P) — double-clic pour terminer">⌁<span>Polyligne</span></button>
+    <button data-tool="arc" class="tool" title="Arc (A)">◠<span>Arc</span></button>
+    <button data-tool="text" class="tool" title="Texte (T)">T<span>Texte</span></button>
+    <button data-tool="dimension" class="tool" title="Cotation (D)">↔<span>Cotation</span></button>
+    <button data-tool="pan" class="tool" title="Déplacer la vue (H)">✋<span>Déplacer</span></button>
+    <hr>
+    <button id="btnUndo" title="Annuler (Ctrl+Z)">↶<span>Annuler</span></button>
+    <button id="btnRedo" title="Refaire (Ctrl+Y)">↷<span>Refaire</span></button>
+    <button id="btnDelete" title="Supprimer la sélection (Suppr)">🗑<span>Supprimer</span></button>
+    <button id="btnZoomFit" title="Voir tout le dessin">⛶<span>Tout voir</span></button>
+  </nav>
+  <section id="canvasWrap">
+    <canvas id="canvas"></canvas>
+    <div id="hint">Choisissez un outil à gauche, puis cliquez sur la zone de dessin.</div>
+  </section>
+  <aside id="panel">
+    <h3>Calque</h3>
+    <select id="layerSelect">
+      <option value="Murs">Murs</option>
+      <option value="Portes et fenêtres">Portes et fenêtres</option>
+      <option value="Cotations">Cotations</option>
+      <option value="Texte">Texte</option>
+      <option value="Mobilier">Mobilier</option>
+    </select>
+    <h3>Couleur</h3>
+    <input type="color" id="colorInput" value="#38bdf8">
+    <h3>Épaisseur</h3>
+    <input type="range" id="widthInput" min="1" max="8" value="2">
+    <h3>Options</h3>
+    <label><input type="checkbox" id="snapInput" checked> Accrocher à la grille</label>
+    <label><input type="checkbox" id="gridInput" checked> Afficher la grille</label>
+    <h3>Unité</h3>
+    <select id="unitSelect">
+      <option value="m">mètres (m)</option>
+      <option value="cm">centimètres (cm)</option>
+      <option value="mm">millimètres (mm)</option>
+    </select>
+    <p class="note">1 carreau de la grille = 1 unité.<br>
+    Molette : zoom · Clic droit maintenu : déplacer la vue.<br>
+    Le travail est sauvegardé automatiquement dans l'ordinateur, même sans connexion.</p>
+    <h3>Prochaines étapes</h3>
+    <p class="note">Vue 3D, plus d'outils AutoCAD, puis intelligence artificielle pour générer les plans, la toiture et l'aménagement de la parcelle.</p>
+  </aside>
+</main>
+<footer>
+  <span id="coords">X : 0 · Y : 0</span>
+  <span id="status">Prêt</span>
+  <span id="count">0 élément</span>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

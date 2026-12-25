@@ -1,0 +1,28 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,'Segoe UI',Roboto,sans-serif;background:#0b1220;color:#e2e8f0;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#0f1b31;border-bottom:1px solid #1e3a5f}
+.logo{font-size:24px;font-weight:800;letter-spacing:3px;color:#38bdf8}
+.subtitle{font-size:12px;color:#94a3b8}
+.spacer{flex:1}
+button{background:#16263f;color:#e2e8f0;border:1px solid #2b4a73;border-radius:8px;padding:8px 12px;cursor:pointer;font-size:13px}
+button:hover{background:#1d3355}
+button.primary{background:#0284c7;border-color:#0284c7;font-weight:700}
+main{flex:1;display:flex;min-height:0}
+#tools{width:92px;background:#0f1b31;border-right:1px solid #1e3a5f;display:flex;flex-direction:column;gap:6px;padding:10px 8px;overflow-y:auto}
+#tools button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:18px;padding:8px 2px}
+#tools button span{font-size:11px}
+#tools button.active{background:#0284c7;border-color:#38bdf8}
+#tools hr{border:none;border-top:1px solid #1e3a5f;margin:4px 0}
+#canvasWrap{flex:1;position:relative;background:#0b1220}
+#canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+#hint{position:absolute;left:14px;bottom:12px;background:rgba(15,27,49,.92);border:1px solid #2b4a73;border-radius:8px;padding:7px 11px;font-size:12px;color:#bae6fd;pointer-events:none}
+#panel{width:220px;background:#0f1b31;border-left:1px solid #1e3a5f;padding:14px;overflow-y:auto}
+#panel h3{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:#7dd3fc;margin:14px 0 6px}
+#panel h3:first-child{margin-top:0}
+#panel select,#panel input[type=color]{width:100%;background:#16263f;color:#e2e8f0;border:1px solid #2b4a73;border-radius:8px;padding:7px}
+#panel input[type=range]{width:100%}
+#panel label{display:block;font-size:13px;margin:6px 0;cursor:pointer}
+.note{font-size:12px;color:#94a3b8;line-height:1.55}
+footer{display:flex;gap:22px;padding:7px 14px;background:#0f1b31;border-top:1px solid #1e3a5f;font-size:12px;color:#94a3b8}
+#status{color:#7dd3fc}
+@media(max-width:760px){#panel{display:none}.subtitle{display:none}#tools{width:70px}}
