@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "VECTORA CAD",
+  "version": "1.0.0",
+  "identifier": "com.vectora.cad",
+  "build": { "frontendDist": "../" },
+  "app": {
+    "windows": [{ "title": "VECTORA CAD", "width": 1400, "height": 900, "resizable": true }]
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi", "deb", "appimage", "dmg"],
+    "fileAssociations": [{ "ext": ["vectora", "dxf"], "name": "Dessin VECTORA CAD" }]
+  }
+}

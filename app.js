@@ -2068,3 +2068,165 @@ draw();
   };
   draw();
 })();
+
+/* ===== Étapes 15-22 : menus, orbite, booléens, assistant IA local ===== */
+(function steps15to22(){
+  const G=window.VectoraGeometry;
+  if('serviceWorker' in navigator&&location.protocol.startsWith('http'))
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // Menus professionnels
+  const menuBar=document.createElement('div');
+  menuBar.style.cssText='display:flex;gap:2px;background:#0f1b31;border-bottom:1px solid #1e3a5f;padding:4px 10px;flex-wrap:wrap';
+  const menus={
+    'Fichier':[['Nouveau',()=>$('btnNew').click()],['Ouvrir',()=>$('btnOpen').click()],
+      ['Enregistrer',()=>$('btnSave').click()],['Exporter DXF',()=>$('btnDXF').click()],
+      ['Exporter SVG',()=>$('btnSVG').click()],['Imprimer / PDF',()=>$('btnPrint').click()]],
+    'Édition':[['Annuler',()=>undo()],['Refaire',()=>redo()],['Supprimer',()=>$('btnDelete').click()]],
+    'Affichage':[['Vue 3D',()=>$('btn3D').click()],['Tout voir',()=>$('btnZoomFit').click()]],
+    'Dessin':[['Ligne',()=>document.querySelector('[data-tool="line"]').click()],
+      ['Cercle',()=>document.querySelector('[data-tool="circle"]').click()],
+      ['Mur',()=>document.querySelector('[data-tool="wall"]').click()]],
+    'Modification':[['Déplacer',()=>document.querySelector('[data-tool="move"]').click()],
+      ['Copier',()=>document.querySelector('[data-tool="copy"]').click()],
+      ['Rotation',()=>document.querySelector('[data-tool="rotate"]').click()]],
+    '3D':[['Boîte 3D',()=>document.querySelector('[data-tool="box3d"]').click()],
+      ['Cylindre',()=>document.querySelector('[data-tool="cylinder3d"]').click()]],
+    'Architecture':[['Pièce',()=>document.querySelector('[data-tool="room"]').click()],
+      ['Porte',()=>document.querySelector('[data-tool="door"]').click()],
+      ['Fenêtre',()=>document.querySelector('[data-tool="window"]').click()]],
+    'Aide':[['À propos de VECTORA',()=>alert('VECTORA CAD — logiciel de dessin technique 2D et 3D, créé par Timon.\nTapez une commande en bas : LINE, MUR, PORTE…\nAssistant IA dans le panneau de droite.')]]
+  };
+  for(const [name,items] of Object.entries(menus)){
+    const wrap=document.createElement('div');wrap.style.position='relative';
+    const btn=document.createElement('button');btn.textContent=name;
+    btn.style.cssText='background:none;border:none;padding:5px 10px';
+    const drop=document.createElement('div');
+    drop.style.cssText='display:none;position:absolute;top:100%;left:0;background:#16263f;border:1px solid #2b4a73;border-radius:8px;z-index:50;min-width:180px;padding:4px';
+    for(const [label,fn] of items){
+      const item=document.createElement('button');item.textContent=label;
+      item.style.cssText='display:block;width:100%;text-align:left;background:none;border:none;padding:7px 10px';
+      item.onclick=()=>{drop.style.display='none';fn();};
+      drop.appendChild(item);
+    }
+    btn.onclick=()=>{
+      const open=drop.style.display==='block';
+      menuBar.querySelectorAll('div div').forEach(d=>d.style.display='none');
+      drop.style.display=open?'none':'block';
+    };
+    wrap.append(btn,drop);menuBar.appendChild(wrap);
+  }
+  document.body.insertBefore(menuBar,document.querySelector('header').nextSibling);
+
+  /* Orbite 3D libre : glisser dans la vue 3D tourne autour du modèle */
+  let orbit={az:0.785,el:0.6},orbitDrag=null;
+  window.__vectoraOrbit=orbit;
+  canvas.addEventListener('pointerdown',e=>{
+    if(mode3D&&e.button===0)orbitDrag={x:e.clientX,y:e.clientY};
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!orbitDrag||!mode3D)return;
+    orbit.az+=(e.clientX-orbitDrag.x)*0.01;
+    orbit.el=Math.max(-1.4,Math.min(1.4,orbit.el+(e.clientY-orbitDrag.y)*0.01));
+    orbitDrag={x:e.clientX,y:e.clientY};
+    draw();
+  });
+  addEventListener('pointerup',()=>orbitDrag=null);
+
+  /* Assistant IA local : texte -> plan technique modifiable (aucune clé API) */
+  const panel=$('panel');const div=document.createElement('div');
+  div.innerHTML='<h3>Assistant IA VECTORA</h3>'+
+    '<textarea id="aiInput" rows="3" style="width:100%;background:#16263f;color:#e2e8f0;border:1px solid #2b4a73;border-radius:8px;padding:8px" '+
+    'placeholder="Ex. : Dessine une maison de 10 mètres sur 12 mètres, avec trois chambres, un salon, une cuisine, une salle de bain et une véranda."></textarea>'+
+    '<button id="btnAI" style="width:100%;margin:6px 0;background:#0284c7;font-weight:700">Générer le plan</button>'+
+    '<button id="btnBoolean" style="width:100%;margin:4px 0">Booléen : soustraire le 2e solide du 1er</button>'+
+    '<p class="note">L\'IA locale comprend les dimensions et les pièces, puis crée de vrais murs, portes, fenêtres et cotations modifiables. '+
+    'Proposition à faire contrôler par un professionnel avant construction.</p>';
+  panel.appendChild(div);
+
+  function generateHouse(req,originX){
+    const W=req.width,D=req.depth,ox=originX||0;
+    const rooms=[];
+    const bed=Math.max(0,req.bedrooms);
+    // Bande du haut : chambres ; bande du bas : salon, cuisine, bain, véranda/garage
+    const topH=D*0.45,botH=D-topH;
+    if(bed>0){const bw=W/bed;
+      for(let i=0;i<bed;i++)rooms.push({name:'Chambre '+(i+1),x:ox+i*bw,y:botH,w:bw,h:topH});}
+    const bottom=[];
+    if(req.living)bottom.push('Salon');
+    if(req.kitchen)bottom.push('Cuisine');
+    for(let i=0;i<Math.max(0,req.bathrooms);i++)bottom.push('Salle de bain');
+    if(req.veranda)bottom.push('Véranda');
+    if(req.garage)bottom.push('Garage');
+    if(!bottom.length)bottom.push('Séjour');
+    const weights=bottom.map(n=>n==='Salon'?2:n==='Garage'?1.8:n==='Salle de bain'?0.8:1.2);
+    const totalW=weights.reduce((a,b)=>a+b,0);let cx=ox;
+    bottom.forEach((name,i)=>{const w=W*weights[i]/totalW;
+      rooms.push({name,x:cx,y:0,w,h:botH});cx+=w;});
+    const wall={layer:'Murs',color:layerColors['Murs'],width:3,thickness:0.2};
+    const out=[];
+    // murs extérieurs
+    out.push({type:'wall',x1:ox,y1:0,x2:ox+W,y2:0,...wall},
+      {type:'wall',x1:ox+W,y1:0,x2:ox+W,y2:D,...wall},
+      {type:'wall',x1:ox+W,y1:D,x2:ox,y2:D,...wall},
+      {type:'wall',x1:ox,y1:D,x2:ox,y2:0,...wall});
+    if(bed>0)out.push({type:'wall',x1:ox,y1:botH,x2:ox+W,y2:botH,...wall});
+    for(const r of rooms){
+      if(r.x>ox+0.01)out.push({type:'wall',x1:r.x,y1:r.y,x2:r.x,y2:r.y+r.h,...wall});
+      out.push({type:'text',x:r.x+r.w/2-1,y:r.y+r.h/2,
+        text:r.name+' '+(r.w*r.h).toFixed(1)+' m²',layer:'Texte',color:'#f472b6',width:2});
+      // porte sur le mur du bas de la pièce, fenêtre sur le mur extérieur
+      out.push({type:'door',x:r.x+r.w/2-0.45,y:r.y,size:0.9,angle:0,
+        layer:'Portes et fenêtres',color:'#fb923c',width:3});
+      if(r.y===0)out.push({type:'window',x1:r.x+r.w*0.25,y1:0,x2:r.x+r.w*0.75,y2:0,
+        thickness:0.15,layer:'Portes et fenêtres',color:layerColors['Portes et fenêtres'],width:2});
+      if(r.y>0)out.push({type:'window',x1:r.x+r.w*0.25,y1:D,x2:r.x+r.w*0.75,y2:D,
+        thickness:0.15,layer:'Portes et fenêtres',color:layerColors['Portes et fenêtres'],width:2});
+    }
+    // cotations principales
+    out.push({type:'dimension',x1:ox,y1:-1,x2:ox+W,y2:-1,layer:'Cotations',color:layerColors['Cotations'],width:2},
+      {type:'dimension',x1:ox-1,y1:0,x2:ox-1,y2:D,layer:'Cotations',color:layerColors['Cotations'],width:2});
+    // toiture en plan
+    out.push({type:'roof',x1:ox-0.5,y1:-0.5,x2:ox+W+0.5,y2:D+0.5,layer:'Murs',color:'#94a3b8',width:1});
+    return{rooms,out};
+  }
+  div.querySelector('#btnAI').onclick=()=>{
+    const text=div.querySelector('#aiInput').value.trim();
+    if(!text){status('Écrivez votre demande à l\'assistant IA.');return;}
+    const low=text.toLowerCase();
+    // Modifications textuelles simples
+    if(low.includes('surface')){document.getElementById('btnAreas')?.click();return;}
+    if(low.includes('pdf')||low.includes('présentation')||low.includes('presentation')){
+      document.getElementById('btnPaperPreview')?.click();return;}
+    if(low.includes('fenêtre')||low.includes('fenetre')){
+      status('Cliquez l\'outil Fenêtre, puis les deux points sur le mur.');return;}
+    const req=G.parseHouseRequest(text);
+    if(entities.length&&!confirm('Générer ce plan à côté du dessin actuel ? Le dessin existant sera conservé.'))return;
+    pushUndo();
+    let totalRooms=0;
+    for(let v=0;v<req.variants;v++){
+      const {rooms,out}=generateHouse(req,v*(req.width+4));
+      out.forEach(e=>{e.id=G.newId();entities.push(e);});
+      totalRooms+=rooms.length;
+      if(req.variants>1)entities.push({type:'text',x:v*(req.width+4),y:req.depth+1.5,
+        text:'Proposition '+(v+1),layer:'Texte',color:'#7dd3fc',width:2});
+    }
+    autosave();draw();
+    status('Plan IA généré : maison '+req.width+' × '+req.depth+' m, '+totalRooms+
+      ' pièces, murs, portes, fenêtres et cotations modifiables. Surface totale '+
+      (req.width*req.depth).toFixed(1)+' m².');
+  };
+  div.querySelector('#btnBoolean').onclick=()=>{
+    const solids=entities.filter(e=>e.type==='solid'&&e.kind==='box');
+    if(solids.length<2){status('Créez d\'abord deux boîtes 3D qui se croisent.');return;}
+    const [a,b]=solids;
+    const pieces=G.boxSubtract(a,b);
+    if(!pieces.length){status('Soustraction impossible : résultat vide.');return;}
+    pushUndo();
+    entities=entities.filter(e=>e!==a&&e!==b);
+    for(const p of pieces)entities.push({type:'solid',kind:'box',...p,
+      layer:a.layer,color:a.color,width:2,id:G.newId()});
+    autosave();mode3D=true;draw();
+    status('Soustraction booléenne réelle : '+pieces.length+' morceau(x) restant(s). Annuler possible avec Ctrl+Z.');
+  };
+  draw();
+})();

@@ -162,3 +162,41 @@
     return quads.map(q=>q.map(i=>v[i]));
   };
 })();
+/* Étapes 16-20 : booléens boîtes et assistant IA local (fonctions pures) */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry;if(!G)return;
+  G.boxIntersect=function(a,b){
+    const x1=Math.max(a.x,b.x),y1=Math.max(a.y,b.y),z1=Math.max(a.z||0,b.z||0);
+    const x2=Math.min(a.x+a.w,b.x+b.w),y2=Math.min(a.y+a.d,b.y+b.d),z2=Math.min((a.z||0)+a.h,(b.z||0)+b.h);
+    if(x2<=x1||y2<=y1||z2<=z1)return null;
+    return{x:x1,y:y1,z:z1,w:x2-x1,d:y2-y1,h:z2-z1};
+  };
+  G.boxSubtract=function(a,b){
+    const inter=G.boxIntersect(a,b);if(!inter)return[{...a}];
+    const pieces=[];const az=a.z||0;
+    const add=(x,y,z,w,d,h)=>{if(w>0.001&&d>0.001&&h>0.001)pieces.push({x,y,z,w,d,h});};
+    add(a.x,a.y,az,inter.x-a.x,a.d,a.h);
+    add(inter.x+inter.w,a.y,az,a.x+a.w-(inter.x+inter.w),a.d,a.h);
+    add(inter.x,a.y,az,inter.w,inter.y-a.y,a.h);
+    add(inter.x,inter.y+inter.d,az,inter.w,a.y+a.d-(inter.y+inter.d),a.h);
+    add(inter.x,inter.y,az,inter.w,inter.d,inter.z-az);
+    add(inter.x,inter.y,inter.z+inter.h,inter.w,inter.d,az+a.h-(inter.z+inter.h));
+    return pieces;
+  };
+  G.parseHouseRequest=function(text){
+    const s=String(text||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    const dims=s.match(/(\d+(?:[.,]\d+)?)\s*(?:m|metres?)?\s*(?:sur|x|par)\s*(\d+(?:[.,]\d+)?)/);
+    const numWords={un:1,une:1,deux:2,trois:3,quatre:4,cinq:5,six:6};
+    const count=(word)=>{const m=s.match(new RegExp('(\\d+|un|une|deux|trois|quatre|cinq|six)\\s+'+word));
+      if(!m)return s.includes(word)?1:0;return numWords[m[1]]||parseInt(m[1])||1;};
+    return{
+      width:dims?parseFloat(dims[1].replace(',','.')):10,
+      depth:dims?parseFloat(dims[2].replace(',','.')):12,
+      bedrooms:count('chambres?'),living:s.includes('salon')?1:0,
+      kitchen:s.includes('cuisine')?1:0,bathrooms:count('salles? de bain'),
+      veranda:s.includes('veranda')?1:0,garage:s.includes('garage')?1:0,
+      parcel:s.includes('parcelle')||s.includes('terrain'),
+      variants:/trois plans|3 plans|variantes/.test(s)?3:1
+    };
+  };
+})();
