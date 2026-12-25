@@ -1853,3 +1853,218 @@ draw();
   };
   draw();
 })();
+
+/* ===== Étapes 10-14 : fichiers, papier, 3D, architecture ===== */
+(function steps10to14(){
+  const G=window.VectoraGeometry;
+  /* --- Étape 10 : sauvegarde complète + modifications non sauvegardées --- */
+  let dirty=false,lastSaved=localStorage.getItem('vectora-last-autosave');
+  const _autosave2=autosave;
+  autosave=function(){
+    _autosave2();dirty=true;
+    document.title='● VECTORA — modifications non sauvegardées';
+    try{localStorage.setItem('vectora-last-autosave',new Date().toISOString());
+      localStorage.setItem('vectora-full-state',JSON.stringify({
+        entities,layerColors,
+        blocks:JSON.parse(localStorage.getItem('vectora-blocks')||'{}'),
+        dimStyle:window.__dimStyle,savedAt:new Date().toISOString()}));}catch(e){}
+  };
+  addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+  const _save=$('btnSave').onclick;
+  $('btnSave').onclick=()=>{
+    download('dessin.vectora.json',JSON.stringify({
+      app:'VECTORA',version:2,entities,layerColors,
+      blocks:JSON.parse(localStorage.getItem('vectora-blocks')||'{}'),
+      dimStyle:window.__dimStyle},null,2),'application/json');
+    dirty=false;document.title='VECTORA — Dessin technique 2D et 3D';
+    status('Dessin complet sauvegardé : géométrie, calques, cotations, blocs, textes.');
+  };
+  const _openChange=$('fileInput').onchange;
+  $('fileInput').onchange=e=>{
+    const f=e.target.files[0];
+    if(f&&!f.name.toLowerCase().endsWith('.dxf')){
+      f.text().then(txt=>{
+        try{const data=JSON.parse(txt);pushUndo();
+          entities=data.entities||data;
+          if(data.layerColors)Object.assign(layerColors,data.layerColors);
+          if(data.blocks)localStorage.setItem('vectora-blocks',JSON.stringify(data.blocks));
+          if(data.dimStyle)Object.assign(window.__dimStyle,data.dimStyle);
+          dirty=false;document.title='VECTORA — Dessin technique 2D et 3D';
+          autosave();dirty=false;draw();
+          status('Dessin rouvert : '+entities.length+' objets, calques et blocs restaurés.');
+        }catch(err){alert('Fichier non reconnu par VECTORA : '+err.message);}
+      });
+      return;
+    }
+    _openChange(e);
+  };
+  if(lastSaved&&entities.length)
+    status('Dessin récupéré automatiquement (sauvegarde du '+new Date(lastSaved).toLocaleString('fr-FR')+').');
+
+  /* --- Étape 11 : espace papier, formats, échelles, aperçu PDF --- */
+  const panel=$('panel');const div=document.createElement('div');
+  div.innerHTML='<h3>Espace papier / Impression</h3>'+
+    '<label>Format <select id="paperFormat"><option>A4</option><option>A3</option><option>A2</option><option>A1</option><option>A0</option></select></label>'+
+    '<label>Orientation <select id="paperOrient"><option value="landscape">Paysage</option><option value="portrait">Portrait</option></select></label>'+
+    '<label>Échelle <select id="paperScale"><option>1:1</option><option>1:2</option><option>1:5</option><option>1:10</option><option>1:20</option><option selected>1:50</option><option>1:100</option></select></label>'+
+    '<button id="btnPaperPreview" style="width:100%;margin:4px 0">Aperçu présentation + PDF</button>'+
+    '<h3>Modélisation 3D</h3>'+
+    '<label>Vue <select id="view3d"><option value="iso">Isométrique</option><option value="top">Dessus</option><option value="front">Face</option><option value="side">Côté</option></select></label>'+
+    '<label>Style <select id="style3d"><option value="solid">Solide</option><option value="wire">Filaire</option></select></label>'+
+    '<button id="btnSTL" style="width:100%;margin:4px 0">Exporter les solides en STL</button>'+
+    '<button id="btnAreas" style="width:100%;margin:4px 0">Tableau des surfaces</button>';
+  panel.appendChild(div);
+  const paperSizes={A4:[297,210],A3:[420,297],A2:[594,420],A1:[841,594],A0:[1189,841]};
+  div.querySelector('#btnPaperPreview').onclick=()=>{
+    const fmt=div.querySelector('#paperFormat').value;
+    const orient=div.querySelector('#paperOrient').value;
+    const scale=div.querySelector('#paperScale').value;
+    let [w,h]=paperSizes[fmt];if(orient==='portrait')[w,h]=[h,w];
+    const win=window.open('','_blank');
+    win.document.write('<title>VECTORA — Présentation '+fmt+' '+scale+'</title>'+
+      '<style>@page{size:'+fmt+' '+orient+';margin:10mm}body{font-family:sans-serif}'+
+      '.sheet{border:2px solid #111;padding:12px}.cartouche{border-top:2px solid #111;margin-top:10px;padding-top:6px;display:flex;justify-content:space-between}</style>'+
+      '<div class="sheet"><img style="width:100%" src="'+canvas.toDataURL('image/png')+'">'+
+      '<div class="cartouche"><span><b>VECTORA CAD</b> — Plan de dessin technique</span>'+
+      '<span>Format '+fmt+' · Échelle '+scale+'</span><span>Dessiné par : Timon</span>'+
+      '<span>'+new Date().toLocaleDateString('fr-FR')+'</span></div></div>'+
+      '<p>Utilisez Imprimer → Enregistrer au format PDF. Feuille '+w+' × '+h+' mm.</p>');
+    win.document.close();win.focus();setTimeout(()=>win.print(),500);
+    status('Présentation '+fmt+' '+orient+' échelle '+scale+' prête pour PDF.');
+  };
+
+  /* --- Étape 12 : solides 3D réels, vues, STL --- */
+  const solidTools={box3d:'box',cylinder3d:'cylinder',sphere3d:'sphere',cone3d:'cone'};
+  canvas.addEventListener('pointerdown',e=>{
+    if(e.button!==0)return;
+    const m=mousePos(e),p=snap(toWorld(m.x,m.y)),st=style();
+    if(solidTools[tool]){
+      e.stopImmediatePropagation();e.preventDefault();
+      const w=parseFloat(prompt('Largeur du solide :','2'))||2;
+      const d=parseFloat(prompt('Profondeur :','2'))||2;
+      const h=parseFloat(prompt('Hauteur :','3'))||3;
+      commit({type:'solid',kind:solidTools[tool],x:p.x,y:p.y,z:0,w,d,h,...st});
+      mode3D=true;$('btn3D').classList.add('active');draw();
+      status('Solide 3D créé. Vue 3D activée. Volume boîte : '+G.boxVolume(w,d,h).toFixed(2));
+      return;
+    }
+    if(tool==='room'){
+      e.stopImmediatePropagation();e.preventDefault();
+      if(!draft){draft={type:'rect',x1:p.x,y1:p.y,x2:p.x,y2:p.y,...st};
+        status('Pièce : cliquez le coin opposé.');return;}
+      const x1=Math.min(draft.x1,p.x),x2=Math.max(draft.x1,p.x);
+      const y1=Math.min(draft.y1,p.y),y2=Math.max(draft.y1,p.y);
+      draft=null;pushUndo();
+      const wall={layer:'Murs',color:layerColors['Murs'],width:3,thickness:0.2};
+      entities.push(
+        {type:'wall',x1,y1,x2,y2:y1,...wall},{type:'wall',x1:x2,y1,x2,y2,...wall},
+        {type:'wall',x1:x2,y1:y2,x2:x1,y2,...wall},{type:'wall',x1,y1:y2,x2:x1,y2:y1,...wall},
+        {type:'text',x:(x1+x2)/2-0.8,y:(y1+y2)/2,
+         text:'Pièce '+((x2-x1)*(y2-y1)).toFixed(2)+' m²',layer:'Texte',color:'#f472b6',width:2});
+      autosave();draw();
+      status('Pièce créée : '+(x2-x1).toFixed(2)+' × '+(y2-y1).toFixed(2)+
+        ' · Surface '+((x2-x1)*(y2-y1)).toFixed(2)+' m² · Périmètre '+(2*((x2-x1)+(y2-y1))).toFixed(2)+' m');
+    }
+  },true);
+  // Rendu 3D avec vues et solides
+  const _draw3D=typeof draw3D==='function'?draw3D:null;
+  window.__vectoraView3d=()=>div.querySelector('#view3d').value;
+  div.querySelector('#view3d').onchange=()=>{if(mode3D)draw();};
+  div.querySelector('#style3d').onchange=()=>{if(mode3D)draw();};
+  const _drawMain=draw;
+  draw=function(){
+    if(!mode3D)return _drawMain();
+    ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+    const W=canvas.width/devicePixelRatio,H=canvas.height/devicePixelRatio;
+    ctx.fillStyle='#0b1220';ctx.fillRect(0,0,W,H);
+    const viewName=div.querySelector('#view3d').value;
+    const solidStyle=div.querySelector('#style3d').value==='solid';
+    const proj=(x,y,z)=>{
+      const s=view.scale*0.7;
+      if(viewName==='top')return{x:view.x+x*s,y:view.y+y*s};
+      if(viewName==='front')return{x:view.x+x*s,y:view.y-z*s+200};
+      if(viewName==='side')return{x:view.x+y*s,y:view.y-z*s+200};
+      return{x:view.x+(x-y)*0.866*s,y:view.y+((x+y)*0.5-z)*s};
+    };
+    const faces=[];
+    const addFace=(pts,color)=>faces.push({pts,color,depth:pts.reduce((a,p)=>a+p[0]+p[1],0)});
+    for(const e of entities){
+      if(hiddenLayers.has(e.layer))continue;
+      if(e.type==='solid'){
+        if(e.kind==='box'||e.kind==='prism'){
+          for(const f of G.solidFaces(e))addFace(f,e.color);
+        } else {
+          const seg=20,cx=e.x+e.w/2,cy=e.y+e.d/2;
+          for(let i=0;i<seg;i++){
+            const a1=i/seg*Math.PI*2,a2=(i+1)/seg*Math.PI*2;
+            const r1=e.w/2,r2=e.kind==='cone'?0:e.w/2;
+            const zTop=e.kind==='sphere'?e.h/2:e.h;
+            addFace([[cx+Math.cos(a1)*r1,cy+Math.sin(a1)*r1,0],
+                     [cx+Math.cos(a2)*r1,cy+Math.sin(a2)*r1,0],
+                     [cx+Math.cos(a2)*r2,cy+Math.sin(a2)*r2,zTop],
+                     [cx+Math.cos(a1)*r2,cy+Math.sin(a1)*r2,zTop]],e.color);
+          }
+          if(e.kind==='sphere')for(let i=0;i<seg;i++){
+            const a1=i/seg*Math.PI*2,a2=(i+1)/seg*Math.PI*2;
+            addFace([[cx+Math.cos(a1)*e.w/2,cy+Math.sin(a1)*e.w/2,e.h/2],
+                     [cx+Math.cos(a2)*e.w/2,cy+Math.sin(a2)*e.w/2,e.h/2],
+                     [cx,cy,e.h],[cx,cy,e.h]],e.color);
+          }
+        }
+      } else {
+        for(const s of entitySegments(e))
+          addFace([[s[0],s[1],0],[s[2],s[3],0],[s[2],s[3],3],[s[0],s[1],3]],e.color);
+      }
+    }
+    faces.sort((a,b)=>a.depth-b.depth);
+    for(const f of faces){
+      ctx.beginPath();
+      f.pts.forEach((p,i)=>{const q=proj(p[0],p[1],p[2]);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);});
+      ctx.closePath();
+      if(solidStyle){ctx.globalAlpha=0.35;ctx.fillStyle=f.color;ctx.fill();ctx.globalAlpha=1;}
+      ctx.strokeStyle=f.color;ctx.lineWidth=1.2;ctx.stroke();
+    }
+    ctx.fillStyle='#7dd3fc';ctx.font='14px system-ui';ctx.textAlign='left';
+    ctx.fillText('Vue 3D '+viewName+' · '+(solidStyle?'solide':'filaire')+' · cliquez Vue 3D pour revenir en 2D',14,24);
+  };
+  div.querySelector('#btnSTL').onclick=()=>{
+    const solids=entities.filter(e=>e.type==='solid');
+    if(!solids.length){status('Créez d\'abord un solide 3D (Boîte, Cylindre, Sphère, Cône).');return;}
+    let stl='solid VECTORA\n';
+    const tri=(a,b,c)=>{
+      stl+=' facet normal 0 0 0\n  outer loop\n';
+      for(const p of [a,b,c])stl+='   vertex '+p[0]+' '+p[1]+' '+p[2]+'\n';
+      stl+='  endloop\n endfacet\n';
+    };
+    for(const e of solids){
+      if(e.kind==='box')for(const f of G.solidFaces(e)){tri(f[0],f[1],f[2]);tri(f[0],f[2],f[3]);}
+      else{
+        const seg=24,cx=e.x+e.w/2,cy=e.y+e.d/2;
+        for(let i=0;i<seg;i++){
+          const a1=i/seg*Math.PI*2,a2=(i+1)/seg*Math.PI*2,r=e.w/2;
+          const top=e.kind==='cone'?[cx,cy,e.h]:[cx+Math.cos(a2)*r,cy+Math.sin(a2)*r,e.h];
+          tri([cx+Math.cos(a1)*r,cy+Math.sin(a1)*r,0],[cx+Math.cos(a2)*r,cy+Math.sin(a2)*r,0],top);
+          if(e.kind!=='cone')tri([cx+Math.cos(a1)*r,cy+Math.sin(a1)*r,0],top,
+            [cx+Math.cos(a1)*r,cy+Math.sin(a1)*r,e.h]);
+        }
+      }
+    }
+    stl+='endsolid VECTORA\n';
+    download('modele-vectora.stl',stl,'model/stl');
+    status(solids.length+' solide(s) exporté(s) en STL.');
+  };
+  /* --- Étape 13 : tableau des surfaces --- */
+  div.querySelector('#btnAreas').onclick=()=>{
+    let total=0;const lines=[];
+    entities.forEach((e,i)=>{
+      let a=null;
+      if(e.type==='rect'||e.type==='hatch'||e.type==='fill')a=Math.abs(e.x2-e.x1)*Math.abs(e.y2-e.y1);
+      else if(e.type==='circle')a=Math.PI*e.r*e.r;
+      else if(e.type==='polyline'&&e.points.length>2)a=G.polygonArea(e.points);
+      if(a!==null){total+=a;lines.push((i+1)+'. '+e.type+' ('+(e.layer||'-')+') : '+a.toFixed(2)+' m²');}
+    });
+    alert(lines.length?('Surfaces du dessin :\n'+lines.join('\n')+'\n\nTotal : '+total.toFixed(2)+' m²')
+      :'Aucune surface fermée trouvée. Dessinez un rectangle, un cercle ou une pièce.');
+  };
+  draw();
+})();

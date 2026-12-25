@@ -113,3 +113,52 @@
            y:insert.y+(point.x*Math.sin(a)+point.y*Math.cos(a))*s};
   };
 })();
+/* Étapes 10-12 : DXF et solides 3D (fonctions pures testables) */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry;if(!G)return;
+  G.toDXF=function(entities){
+    let out='0\nSECTION\n2\nENTITIES\n';
+    for(const e of entities){
+      const layer=e.layer||'0';
+      if(e.type==='line')out+='0\nLINE\n8\n'+layer+'\n10\n'+e.x1+'\n20\n'+(-e.y1)+'\n30\n0\n11\n'+e.x2+'\n21\n'+(-e.y2)+'\n31\n0\n';
+      else if(e.type==='circle')out+='0\nCIRCLE\n8\n'+layer+'\n10\n'+e.cx+'\n20\n'+(-e.cy)+'\n30\n0\n40\n'+Math.abs(e.r)+'\n';
+      else if(e.type==='text')out+='0\nTEXT\n8\n'+layer+'\n10\n'+e.x+'\n20\n'+(-e.y)+'\n30\n0\n40\n0.5\n1\n'+e.text+'\n';
+      else if(e.type==='polyline'&&e.points){
+        out+='0\nLWPOLYLINE\n8\n'+layer+'\n90\n'+e.points.length+'\n70\n0\n';
+        for(const p of e.points)out+='10\n'+p.x+'\n20\n'+(-p.y)+'\n';
+      }
+    }
+    return out+'0\nENDSEC\n0\nEOF\n';
+  };
+  G.parseDXF=function(text){
+    const lines=String(text).split(/\r?\n/).map(s=>s.trim());
+    const out=[];let cur=null;
+    const flush=()=>{if(cur)out.push(cur);cur=null;};
+    for(let i=0;i+1<lines.length;i+=2){
+      const code=lines[i],val=lines[i+1];
+      if(code==='0'){flush();
+        if(['LINE','CIRCLE','ARC','TEXT','MTEXT','ELLIPSE','LWPOLYLINE','INSERT'].includes(val))
+          cur={kind:val,layer:'Murs',points:[]};
+      } else if(cur){
+        const num=parseFloat(val)||0;
+        if(code==='8')cur.layer=val;
+        else if(code==='10'){cur._x=num;if(cur.x1===undefined)cur.x1=num;}
+        else if(code==='20'){cur.y1=cur.y1===undefined?-num:cur.y1;cur.points.push({x:cur._x,y:-num});}
+        else if(code==='11')cur.x2=num;
+        else if(code==='21')cur.y2=-num;
+        else if(code==='40')cur.r=num;
+        else if(code==='1')cur.text=val;
+        else if(code==='2'&&cur.kind==='INSERT')cur.name=val;
+      }
+    }
+    flush();return out;
+  };
+  G.boxVolume=function(w,d,h){return w*d*h;};
+  G.solidFaces=function(e){
+    // faces d'une boîte/prisme pour affichage et export STL
+    const x=e.x,y=e.y,z=e.z||0,w=e.w||1,d=e.d||1,h=e.h||1;
+    const v=[[x,y,z],[x+w,y,z],[x+w,y+d,z],[x,y+d,z],[x,y,z+h],[x+w,y,z+h],[x+w,y+d,z+h],[x,y+d,z+h]];
+    const quads=[[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]];
+    return quads.map(q=>q.map(i=>v[i]));
+  };
+})();
