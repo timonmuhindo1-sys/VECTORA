@@ -262,6 +262,7 @@ $('btnSVG').onclick = () => {
     else if (e.type === 'rect') body += '<rect x="' + Math.min(e.x1, e.x2) + '" y="' + Math.min(e.y1, e.y2) + '" width="' + Math.abs(e.x2 - e.x1) + '" height="' + Math.abs(e.y2 - e.y1) + '" ' + s + '/>';
     else if (e.type === 'circle') body += '<circle cx="' + e.cx + '" cy="' + e.cy + '" r="' + Math.abs(e.r) + '" ' + s + '/>';
     else if (e.type === 'polyline') body += '<polyline points="' + e.points.map(p => p.x + ',' + p.y).join(' ') + '" ' + s + '/>';
+    else if (['wall','door','window','hatch'].includes(e.type)) for (const sg of entitySegments(e)) body += '<line x1="'+sg[0]+'" y1="'+sg[1]+'" x2="'+sg[2]+'" y2="'+sg[3]+'" '+s+'/>';
     else if (e.type === 'text') body += '<text x="' + e.x + '" y="' + e.y + '" fill="' + e.color + '" font-size="0.5">' + e.text.replace(/[<>&]/g, '') + '</text>';
   }
   download('dessin.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 60 45">' + body + '</svg>', 'image/svg+xml');
@@ -291,6 +292,8 @@ $('btnDXF').onclick = () => {
     } else if (e.type === 'polyline') {
       for (let j = 0; j + 1 < e.points.length; j++)
         dxf += line(e.points[j].x, e.points[j].y, e.points[j+1].x, e.points[j+1].y, layer);
+    } else if (['wall','door','window','hatch'].includes(e.type)) {
+      for (const sg of entitySegments(e)) dxf += line(sg[0],sg[1],sg[2],sg[3],layer);
     } else if (e.type === 'text') {
       dxf += '0\nTEXT\n8\n' + layer + '\n10\n' + e.x + '\n20\n' + (-e.y) + '\n30\n0\n40\n0.5\n1\n' + e.text + '\n';
     }
@@ -308,3 +311,226 @@ try {
 autosave();
 resize();
 if (entities.length) status('Votre dernier travail a été retrouvé.');
+
+/* ================= Deuxième partie : plus d'outils ================= */
+let mode3D = false;
+let pending = null; // {action, index, base}
+const hiddenLayers = new Set();
+
+/* Accrochage aux extrémités existantes */
+const _snap = snap;
+snap = function (p) {
+  let best = null, bd = 0.35;
+  const pts = [];
+  for (const e of entities) {
+    if (e.x1 !== undefined) pts.push({x:e.x1,y:e.y1},{x:e.x2,y:e.y2});
+    if (e.cx !== undefined) pts.push({x:e.cx,y:e.cy});
+    if (e.points) pts.push(...e.points);
+  }
+  for (const q of pts) { const d = Math.hypot(p.x-q.x, p.y-q.y); if (d < bd) { bd = d; best = q; } }
+  return best ? {x:best.x, y:best.y} : _snap(p);
+};
+
+/* Segments simples d'un élément (pour murs, portes, fenêtres, hachures, exports, 3D) */
+function entitySegments(e) {
+  const seg = [];
+  if (e.type === 'line' || e.type === 'dimension') seg.push([e.x1,e.y1,e.x2,e.y2]);
+  else if (e.type === 'rect') seg.push([e.x1,e.y1,e.x2,e.y1],[e.x2,e.y1,e.x2,e.y2],[e.x2,e.y2,e.x1,e.y2],[e.x1,e.y2,e.x1,e.y1]);
+  else if (e.type === 'polyline') for (let j=0;j+1<e.points.length;j++) seg.push([e.points[j].x,e.points[j].y,e.points[j+1].x,e.points[j+1].y]);
+  else if (e.type === 'wall' || e.type === 'window') {
+    const dx=e.x2-e.x1, dy=e.y2-e.y1, len=Math.hypot(dx,dy)||1, t=(e.thickness||0.2)/2;
+    const nx=-dy/len*t, ny=dx/len*t;
+    seg.push([e.x1+nx,e.y1+ny,e.x2+nx,e.y2+ny],[e.x1-nx,e.y1-ny,e.x2-nx,e.y2-ny],
+             [e.x1+nx,e.y1+ny,e.x1-nx,e.y1-ny],[e.x2+nx,e.y2+ny,e.x2-nx,e.y2-ny]);
+    if (e.type==='window') seg.push([e.x1,e.y1,e.x2,e.y2]);
+  } else if (e.type === 'door') {
+    seg.push([e.x,e.y,e.x+e.size,e.y]);
+    let prev=null;
+    for (let i=0;i<=16;i++){ const a=i/16*Math.PI/2, q=[e.x+Math.cos(a)*e.size, e.y-Math.sin(a)*e.size];
+      if(prev) seg.push([prev[0],prev[1],q[0],q[1]]); prev=q; }
+  } else if (e.type === 'hatch') {
+    const x1=Math.min(e.x1,e.x2),x2=Math.max(e.x1,e.x2),y1=Math.min(e.y1,e.y2),y2=Math.max(e.y1,e.y2);
+    for (let d=-(y2-y1); d<(x2-x1); d+=0.35) {
+      const pts=[];
+      // ligne à 45° : y = x - d, intersectée avec le rectangle
+      let xa=Math.max(x1, y1+d), xb=Math.min(x2, y2+d);
+      if (xb>xa) seg.push([xa, xa-d, xb, xb-d]);
+    }
+    seg.push([x1,y1,x2,y1],[x2,y1,x2,y2],[x2,y2,x1,y2],[x1,y2,x1,y1]);
+  }
+  return seg;
+}
+const _drawEntity = drawEntity;
+drawEntity = function (e, highlight) {
+  if (['wall','door','window','hatch'].includes(e.type)) {
+    ctx.strokeStyle = highlight ? '#facc15' : e.color;
+    ctx.lineWidth = (e.width||2) + (highlight?1:0);
+    ctx.beginPath();
+    for (const s of entitySegments(e)) { const a=toScreen(s[0],s[1]), b=toScreen(s[2],s[3]); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); }
+    ctx.stroke();
+  } else _drawEntity(e, highlight);
+};
+const _draw = draw;
+draw = function () {
+  if (mode3D) return draw3D();
+  const all = entities;
+  entities = all.filter(e => !hiddenLayers.has(e.layer));
+  _draw();
+  entities = all;
+};
+/* Aperçu 3D simple : les murs et rectangles montent en hauteur */
+function draw3D() {
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  const w=canvas.width/devicePixelRatio, h=canvas.height/devicePixelRatio;
+  ctx.fillStyle='#0b1220'; ctx.fillRect(0,0,w,h);
+  const H=3, iso=(x,y,z)=>({x: view.x + (x-y)*0.866*view.scale*0.7, y: view.y + ((x+y)*0.5 - z)*view.scale*0.7});
+  const segs=[];
+  for (const e of entities) if (!hiddenLayers.has(e.layer)) segs.push(...entitySegments(e).map(s=>({s,color:e.color})));
+  ctx.lineWidth=1.6;
+  for (const {s,color} of segs) {
+    ctx.strokeStyle=color; ctx.beginPath();
+    let a=iso(s[0],s[1],0), b=iso(s[2],s[3],0); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+    a=iso(s[0],s[1],H); b=iso(s[2],s[3],H); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+    a=iso(s[0],s[1],0); b=iso(s[0],s[1],H); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+    a=iso(s[2],s[3],0); b=iso(s[2],s[3],H); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y);
+    ctx.stroke();
+  }
+  ctx.fillStyle='#7dd3fc'; ctx.font='14px system-ui'; ctx.textAlign='left';
+  ctx.fillText('Vue 3D — hauteur des murs : 3 ' + $('unitSelect').value + ' · cliquez Vue 3D pour revenir en 2D', 14, 24);
+}
+$('btn3D').onclick = () => { mode3D = !mode3D; $('btn3D').classList.toggle('active', mode3D); draw(); status(mode3D ? 'Vue 3D' : 'Vue 2D'); };
+
+/* Calques visibles */
+(function buildLayerVisibility(){
+  const box = $('layerVisibility');
+  for (const name of Object.keys(layerColors)) {
+    const lab=document.createElement('label');
+    lab.innerHTML = '<input type="checkbox" checked> ' + name;
+    lab.querySelector('input').onchange = ev => { ev.target.checked ? hiddenLayers.delete(name) : hiddenLayers.add(name); draw(); };
+    box.appendChild(lab);
+  }
+})();
+
+/* Transformations */
+function entityCenter(e){
+  if (e.cx!==undefined) return {x:e.cx,y:e.cy};
+  if (e.points) return {x:e.points.reduce((a,p)=>a+p.x,0)/e.points.length, y:e.points.reduce((a,p)=>a+p.y,0)/e.points.length};
+  if (e.x!==undefined) return {x:e.x,y:e.y};
+  return {x:(e.x1+e.x2)/2, y:(e.y1+e.y2)/2};
+}
+function transformEntity(e, fn){
+  const c=JSON.parse(JSON.stringify(e));
+  const map=(x,y)=>fn(x,y);
+  if (c.x1!==undefined){ let a=map(c.x1,c.y1),b=map(c.x2,c.y2); c.x1=a.x;c.y1=a.y;c.x2=b.x;c.y2=b.y; }
+  if (c.cx!==undefined){ let a=map(c.cx,c.cy); c.cx=a.x;c.cy=a.y; }
+  if (c.points) c.points=c.points.map(p=>map(p.x,p.y));
+  if (c.x!==undefined && c.type!=='rect'){ let a=map(c.x,c.y); c.x=a.x;c.y=a.y; }
+  return c;
+}
+const extraTools=['wall','door','window','move','copy','rotate','mirror','offset','hatch','measure','area'];
+canvas.addEventListener('pointerdown', e => {
+  if (!extraTools.includes(tool) || e.button!==0) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  const m=mousePos(e), raw=toWorld(m.x,m.y), p=snap(raw), st=style();
+  const ortho = q => ($('orthoInput').checked && draft) ? (Math.abs(q.x-draft.x1)>Math.abs(q.y-draft.y1) ? {x:q.x,y:draft.y1} : {x:draft.x1,y:q.y}) : q;
+  if (tool==='door') { commit({type:'door',x:p.x,y:p.y,size:0.9,...st,layer:'Portes et fenêtres',color:layerColors['Portes et fenêtres']}); return; }
+  if (tool==='area') {
+    const i=hitTest(raw); if(i<0){status('Cliquez un rectangle ou un cercle.');return;}
+    const en=entities[i]; let a=null;
+    if(en.type==='rect'||en.type==='hatch') a=Math.abs(en.x2-en.x1)*Math.abs(en.y2-en.y1);
+    else if(en.type==='circle') a=Math.PI*en.r*en.r;
+    status(a===null?'Surface : choisissez un rectangle ou un cercle.':'Surface : '+a.toFixed(2)+' '+$('unitSelect').value+'²');
+    selected=i; draw(); return;
+  }
+  if (tool==='hatch') {
+    const i=hitTest(raw);
+    if(i<0||entities[i].type!=='rect'){status('Cliquez d\'abord un rectangle à hachurer.');return;}
+    const r=entities[i]; commit({type:'hatch',x1:r.x1,y1:r.y1,x2:r.x2,y2:r.y2,...st}); return;
+  }
+  if (tool==='offset') {
+    const i=hitTest(raw); if(i<0){status('Cliquez une ligne, un rectangle ou un cercle.');return;}
+    const d=parseFloat(prompt('Distance du décalage (en '+$('unitSelect').value+') :','0.5'));
+    if(!d) return;
+    const en=JSON.parse(JSON.stringify(entities[i]));
+    if(en.type==='circle') en.r=Math.abs(en.r)+d;
+    else if(en.type==='rect'){ const sx=en.x2>en.x1?1:-1, sy=en.y2>en.y1?1:-1; en.x1-=d*sx;en.y1-=d*sy;en.x2+=d*sx;en.y2+=d*sy; }
+    else if(en.type==='line'||en.type==='wall'||en.type==='window'){
+      const dx=en.x2-en.x1,dy=en.y2-en.y1,len=Math.hypot(dx,dy)||1,nx=-dy/len*d,ny=dx/len*d;
+      en.x1+=nx;en.y1+=ny;en.x2+=nx;en.y2+=ny;
+    } else { status('Décaler marche sur ligne, rectangle, cercle, mur, fenêtre.'); return; }
+    commit(en); return;
+  }
+  if (['move','copy','rotate','mirror'].includes(tool)) {
+    if (!pending) {
+      const i=hitTest(raw); if(i<0){status('Cliquez d\'abord l\'élément.');return;}
+      pending={action:tool,index:i,base:p}; selected=i; draw();
+      status(tool==='mirror'?'Cliquez la ligne du miroir (verticale).':tool==='rotate'?'Cliquez le point de rotation autour du centre.':'Cliquez la nouvelle place.');
+      return;
+    }
+    const en=entities[pending.index], center=entityCenter(en); let out;
+    if (pending.action==='move'||pending.action==='copy') {
+      const dx=p.x-pending.base.x, dy=p.y-pending.base.y;
+      out=transformEntity(en,(x,y)=>({x:x+dx,y:y+dy}));
+    } else if (pending.action==='rotate') {
+      const ang=Math.atan2(p.y-center.y,p.x-center.x), cos=Math.cos(ang), sin=Math.sin(ang);
+      out=transformEntity(en,(x,y)=>{const dx=x-center.x,dy=y-center.y;return{x:center.x+dx*cos-dy*sin,y:center.y+dx*sin+dy*cos};});
+      if(out.type==='rect') out={type:'polyline',points:[{x:out.x1,y:out.y1},{x:out.x2,y:out.y1},{x:out.x2,y:out.y2},{x:out.x1,y:out.y2},{x:out.x1,y:out.y1}],layer:en.layer,color:en.color,width:en.width};
+    } else { // mirror vertical
+      out=transformEntity(en,(x,y)=>({x:2*p.x-x,y}));
+    }
+    pushUndo();
+    if (pending.action==='copy') entities.push(out); else entities[pending.index]=out;
+    pending=null; autosave(); draw(); status('Fait.');
+    return;
+  }
+  // wall, window, measure : deux clics
+  if (!draft) {
+    draft={type:tool==='measure'?'dimension':tool,x1:p.x,y1:p.y,x2:p.x,y2:p.y,thickness:tool==='wall'?0.2:0.15,...st};
+    if(tool==='wall'){draft.layer='Murs';}
+    if(tool==='window'){draft.layer='Portes et fenêtres';draft.color=layerColors['Portes et fenêtres'];}
+    status('Premier point posé. Cliquez le deuxième point.');
+  } else {
+    const q=ortho(p); draft.x2=q.x; draft.y2=q.y;
+    if (tool==='measure') {
+      const d=Math.hypot(draft.x2-draft.x1,draft.y2-draft.y1);
+      status('Distance mesurée : '+d.toFixed(2)+' '+$('unitSelect').value);
+      draft=null; draw();
+    } else commit(draft);
+  }
+}, true);
+/* Aperçu des murs/fenêtres pendant le dessin */
+const _updateDraft = updateDraft;
+updateDraft = function(p){
+  if (draft && (draft.type==='wall'||draft.type==='window')) {
+    let q=p;
+    if ($('orthoInput').checked) q = Math.abs(p.x-draft.x1)>Math.abs(p.y-draft.y1) ? {x:p.x,y:draft.y1} : {x:draft.x1,y:p.y};
+    draft.x2=q.x; draft.y2=q.y; return;
+  }
+  _updateDraft(p);
+};
+/* Hints des nouveaux outils */
+document.querySelectorAll('#tools .tool').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    pending=null;
+    const hints={wall:'Cliquez le début du mur, puis la fin.',door:'Cliquez l\'endroit de la porte.',
+      window:'Cliquez le début de la fenêtre, puis la fin.',move:'Cliquez l\'élément, puis sa nouvelle place.',
+      copy:'Cliquez l\'élément, puis la place de la copie.',rotate:'Cliquez l\'élément, puis le point de rotation.',
+      mirror:'Cliquez l\'élément, puis la ligne du miroir.',offset:'Cliquez une ligne, un rectangle ou un cercle.',
+      hatch:'Cliquez un rectangle pour le hachurer.',measure:'Cliquez les deux points à mesurer.',area:'Cliquez un rectangle ou un cercle.'};
+    if(hints[btn.dataset.tool]) $('hint').textContent=hints[btn.dataset.tool];
+  });
+});
+draw();
+/* Sélection aussi pour murs, portes, fenêtres, hachures */
+const _hitTest = hitTest;
+hitTest = function (p) {
+  const tol = 8 / view.scale;
+  for (let i = entities.length - 1; i >= 0; i--) {
+    const e = entities[i];
+    if (['wall','door','window','hatch'].includes(e.type)) {
+      for (const s of entitySegments(e))
+        if (distToSegment(p, {x1:s[0],y1:s[1],x2:s[2],y2:s[3]}) < tol) return i;
+    }
+  }
+  return _hitTest(p);
+};

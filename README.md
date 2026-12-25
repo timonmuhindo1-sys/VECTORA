@@ -9,6 +9,11 @@ l'ordinateur et pour travailler même sans connexion.
 
 - Écran de dessin avec grille, zoom et déplacement de la vue
 - Outils : sélection, ligne, rectangle, cercle, polyligne, arc, texte, cotation
+- Mur (double ligne), porte, fenêtre, hachures
+- Déplacer, copier, rotation, miroir, décaler (parallèle)
+- Mesurer une distance, calculer une surface
+- Accrochage aux extrémités, mode orthogonal, calques visibles / cachés
+- Aperçu **3D** des murs
 - Calques (murs, portes et fenêtres, cotations, texte, mobilier), couleurs, épaisseur
 - Annuler / refaire, supprimer
 - Sauvegarde automatique du travail dans l'ordinateur (hors ligne)
@@ -22,8 +27,7 @@ nécessaire pour dessiner.
 
 ## Prochaines étapes
 
-1. Plus d'outils comme AutoCAD (décaler, ajuster, prolonger, miroir, rotation…)
-2. Vue 3D du dessin
-3. Logiciel installable sur l'ordinateur (Tauri)
-4. Intelligence artificielle avec API : générer des plans automatiquement,
+1. Plus d'outils comme AutoCAD (ajuster, prolonger, chanfrein, raccord…)
+2. Logiciel installable sur l'ordinateur (Tauri)
+3. Intelligence artificielle avec API : générer des plans automatiquement,
    par exemple la toiture à partir du plan et l'aménagement de la parcelle

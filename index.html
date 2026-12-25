@@ -28,12 +28,25 @@
     <button data-tool="arc" class="tool" title="Arc (A)">◠<span>Arc</span></button>
     <button data-tool="text" class="tool" title="Texte (T)">T<span>Texte</span></button>
     <button data-tool="dimension" class="tool" title="Cotation (D)">↔<span>Cotation</span></button>
-    <button data-tool="pan" class="tool" title="Déplacer la vue (H)">✋<span>Déplacer</span></button>
+    <button data-tool="pan" class="tool" title="Déplacer la vue (H)">✋<span>Déplacer vue</span></button>
+    <hr>
+    <button data-tool="wall" class="tool" title="Mur double ligne (M)">▦<span>Mur</span></button>
+    <button data-tool="door" class="tool" title="Porte">🚪<span>Porte</span></button>
+    <button data-tool="window" class="tool" title="Fenêtre">▤<span>Fenêtre</span></button>
+    <button data-tool="move" class="tool" title="Déplacer un élément">✥<span>Déplacer</span></button>
+    <button data-tool="copy" class="tool" title="Copier un élément">⧉<span>Copier</span></button>
+    <button data-tool="rotate" class="tool" title="Rotation">⟳<span>Rotation</span></button>
+    <button data-tool="mirror" class="tool" title="Miroir">⇋<span>Miroir</span></button>
+    <button data-tool="offset" class="tool" title="Décaler (parallèle)">⫽<span>Décaler</span></button>
+    <button data-tool="hatch" class="tool" title="Hachures dans un rectangle">▨<span>Hachures</span></button>
+    <button data-tool="measure" class="tool" title="Mesurer une distance">📏<span>Mesurer</span></button>
+    <button data-tool="area" class="tool" title="Surface d'un rectangle ou cercle">⬔<span>Surface</span></button>
     <hr>
     <button id="btnUndo" title="Annuler (Ctrl+Z)">↶<span>Annuler</span></button>
     <button id="btnRedo" title="Refaire (Ctrl+Y)">↷<span>Refaire</span></button>
     <button id="btnDelete" title="Supprimer la sélection (Suppr)">🗑<span>Supprimer</span></button>
     <button id="btnZoomFit" title="Voir tout le dessin">⛶<span>Tout voir</span></button>
+    <button id="btn3D" title="Aperçu 3D des murs">🧊<span>Vue 3D</span></button>
   </nav>
   <section id="canvasWrap">
     <canvas id="canvas"></canvas>
@@ -55,6 +68,9 @@
     <h3>Options</h3>
     <label><input type="checkbox" id="snapInput" checked> Accrocher à la grille</label>
     <label><input type="checkbox" id="gridInput" checked> Afficher la grille</label>
+    <label><input type="checkbox" id="orthoInput"> Mode orthogonal (horizontal / vertical)</label>
+    <h3>Calques visibles</h3>
+    <div id="layerVisibility"></div>
     <h3>Unité</h3>
     <select id="unitSelect">
       <option value="m">mètres (m)</option>
@@ -65,7 +81,7 @@
     Molette : zoom · Clic droit maintenu : déplacer la vue.<br>
     Le travail est sauvegardé automatiquement dans l'ordinateur, même sans connexion.</p>
     <h3>Prochaines étapes</h3>
-    <p class="note">Vue 3D, plus d'outils AutoCAD, puis intelligence artificielle pour générer les plans, la toiture et l'aménagement de la parcelle.</p>
+    <p class="note">Plus d'outils AutoCAD, logiciel installable, puis intelligence artificielle pour générer les plans, la toiture et l'aménagement de la parcelle.</p>
   </aside>
 </main>
 <footer>
