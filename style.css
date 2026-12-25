@@ -26,3 +26,18 @@ main{flex:1;display:flex;min-height:0}
 footer{display:flex;gap:22px;padding:7px 14px;background:#0f1b31;border-top:1px solid #1e3a5f;font-size:12px;color:#94a3b8}
 #status{color:#7dd3fc}
 @media(max-width:760px){#panel{display:none}.subtitle{display:none}#tools{width:70px}}
+
+/* Interface style CAO professionnelle : ruban en haut, ligne de commande en bas */
+#ribbon{display:flex;gap:18px;background:#111c2e;border-bottom:1px solid #1e3a5f;padding:6px 12px;overflow-x:auto}
+.ribbon-group{display:flex;flex-direction:column;gap:4px}
+.ribbon-group .row{display:flex;gap:4px}
+.ribbon-group .label{font-size:10px;color:#7dd3fc;text-align:center;text-transform:uppercase;letter-spacing:1px}
+#ribbon button{font-size:12px;padding:6px 9px;white-space:nowrap}
+#ribbon button.active{background:#0284c7}
+#commandBar{display:flex;align-items:center;gap:8px;background:#0f1b31;border-top:1px solid #1e3a5f;padding:7px 12px}
+#commandBar span{color:#7dd3fc;font-size:13px;font-weight:700}
+#commandInput{flex:1;background:#0b1220;color:#e2e8f0;border:1px solid #2b4a73;border-radius:6px;padding:8px 10px;font-size:14px;outline:none}
+#commandInput:focus{border-color:#38bdf8}
+#modelTabs{display:flex;gap:4px;background:#0b1220;padding:4px 12px 0}
+#modelTabs button{border-radius:6px 6px 0 0;font-size:12px}
+#modelTabs button.active{background:#0284c7}

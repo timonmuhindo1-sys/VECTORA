@@ -800,3 +800,64 @@ canvas.addEventListener('pointerdown', e => {
   commit({type:'door',x,y,size:0.9,angle,layer:'Portes et fenêtres',color:'#fb923c',width:3});
   status(wall?'Porte placée sur le mur, en orange.':'Porte placée. Cliquez sur un mur pour la placer dessus.');
 }, true);
+
+/* ===== Interface comme un logiciel CAO : ruban + ligne de commande ===== */
+(function buildRibbon(){
+  const ribbon=document.createElement('div'); ribbon.id='ribbon';
+  const groups=[
+    ['Dessin',[['line','╱ Ligne'],['rect','▭ Rectangle'],['circle','○ Cercle'],['arc','◠ Arc'],['polyline','⌁ Polyligne'],['ellipse','⬭ Ellipse'],['polygon','⬠ Polygone']]],
+    ['Architecture',[['wall','▦ Mur'],['door','🚪 Porte'],['window','▤ Fenêtre'],['stairs','🪜 Escalier'],['roof','⌂ Toiture']]],
+    ['Modification',[['move','✥ Déplacer'],['copy','⧉ Copier'],['rotate','⟳ Rotation'],['mirror','⇋ Miroir'],['offset','⫽ Décaler'],['trim','✂ Ajuster'],['extend','⇥ Prolonger'],['scale','⤢ Échelle'],['array','▦ Réseau'],['explode','💥 Décomposer']]],
+    ['Annotation',[['dimension','↔ Cotation'],['text','T Texte'],['hatch','▨ Hachures'],['measure','📏 Mesurer'],['area','⬔ Surface']]],
+  ];
+  for(const [label,items] of groups){
+    const g=document.createElement('div'); g.className='ribbon-group';
+    const row=document.createElement('div'); row.className='row';
+    for(const [toolName,text] of items){
+      const b=document.createElement('button'); b.textContent=text; b.dataset.ribbonTool=toolName;
+      b.onclick=()=>{ const target=document.querySelector('[data-tool="'+toolName+'"]'); if(target) target.click(); syncRibbon(); };
+      row.appendChild(b);
+    }
+    const lab=document.createElement('div'); lab.className='label'; lab.textContent=label;
+    g.append(row,lab); ribbon.appendChild(g);
+  }
+  const main=document.querySelector('main');
+  main.parentNode.insertBefore(ribbon,main);
+  function syncRibbon(){
+    document.querySelectorAll('#ribbon button').forEach(b=>b.classList.toggle('active',b.dataset.ribbonTool===tool));
+  }
+  document.querySelectorAll('#tools .tool').forEach(b=>b.addEventListener('click',syncRibbon));
+  syncRibbon();
+
+  const tabs=document.createElement('div'); tabs.id='modelTabs';
+  tabs.innerHTML='<button class="active">Modèle</button><button id="tabLayout">Présentation</button>';
+  const footer=document.querySelector('footer');
+  footer.parentNode.insertBefore(tabs,footer);
+  tabs.querySelector('#tabLayout').onclick=()=>{
+    $('btnTitle').click(); $('btnNorth').click();
+    status('Présentation : cartouche et flèche du Nord ajoutés. Utilisez Imprimer pour le PDF.');
+  };
+
+  const bar=document.createElement('div'); bar.id='commandBar';
+  bar.innerHTML='<span>Commande :</span><input id="commandInput" placeholder="Tapez une commande : LIGNE, MUR, PORTE, CERCLE, COTATION… puis Entrée">';
+  footer.parentNode.insertBefore(bar,footer);
+  const commands={ligne:'line',l:'line',rectangle:'rect',rect:'rect',cercle:'circle',c:'circle',arc:'arc',
+    polyligne:'polyline',ellipse:'ellipse',polygone:'polygon',mur:'wall',porte:'door',fenetre:'window',
+    escalier:'stairs',toiture:'roof',deplacer:'move',copier:'copy',rotation:'rotate',miroir:'mirror',
+    decaler:'offset',ajuster:'trim',prolonger:'extend',echelle:'scale',reseau:'array',decomposer:'explode',
+    cotation:'dimension',texte:'text',hachures:'hatch',mesurer:'measure',surface:'area',selection:'select'};
+  const input=bar.querySelector('#commandInput');
+  input.addEventListener('keydown',e=>{
+    if(e.key!=='Enter') return;
+    const raw=input.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+    input.value='';
+    if(raw==='annuler'){ undo(); return; }
+    if(raw==='supprimer'){ $('btnDelete').click(); return; }
+    if(raw==='3d'){ $('btn3D').click(); return; }
+    if(raw==='sauvegarder'){ $('btnSave').click(); return; }
+    const t=commands[raw];
+    if(t){ document.querySelector('[data-tool="'+t+'"]').click(); status('Commande : '+raw.toUpperCase()); }
+    else status('Commande inconnue : '+raw+'. Essayez LIGNE, MUR, PORTE, CERCLE…');
+    canvas.focus && canvas.focus();
+  });
+})();
