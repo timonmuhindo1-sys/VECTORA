@@ -262,7 +262,7 @@ $('btnSVG').onclick = () => {
     else if (e.type === 'rect') body += '<rect x="' + Math.min(e.x1, e.x2) + '" y="' + Math.min(e.y1, e.y2) + '" width="' + Math.abs(e.x2 - e.x1) + '" height="' + Math.abs(e.y2 - e.y1) + '" ' + s + '/>';
     else if (e.type === 'circle') body += '<circle cx="' + e.cx + '" cy="' + e.cy + '" r="' + Math.abs(e.r) + '" ' + s + '/>';
     else if (e.type === 'polyline') body += '<polyline points="' + e.points.map(p => p.x + ',' + p.y).join(' ') + '" ' + s + '/>';
-    else if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim'].includes(e.type)) for (const sg of entitySegments(e)) body += '<line x1="'+sg[0]+'" y1="'+sg[1]+'" x2="'+sg[2]+'" y2="'+sg[3]+'" '+s+'/>';
+    else if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim','donut','revcloud','symbol'].includes(e.type)) for (const sg of entitySegments(e)) body += '<line x1="'+sg[0]+'" y1="'+sg[1]+'" x2="'+sg[2]+'" y2="'+sg[3]+'" '+s+'/>';
     else if (e.type === 'text') body += '<text x="' + e.x + '" y="' + e.y + '" fill="' + e.color + '" font-size="0.5">' + e.text.replace(/[<>&]/g, '') + '</text>';
   }
   download('dessin.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 60 45">' + body + '</svg>', 'image/svg+xml');
@@ -292,7 +292,7 @@ $('btnDXF').onclick = () => {
     } else if (e.type === 'polyline') {
       for (let j = 0; j + 1 < e.points.length; j++)
         dxf += line(e.points[j].x, e.points[j].y, e.points[j+1].x, e.points[j+1].y, layer);
-    } else if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim'].includes(e.type)) {
+    } else if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim','donut','revcloud','symbol'].includes(e.type)) {
       for (const sg of entitySegments(e)) dxf += line(sg[0],sg[1],sg[2],sg[3],layer);
     } else if (e.type === 'text') {
       dxf += '0\nTEXT\n8\n' + layer + '\n10\n' + e.x + '\n20\n' + (-e.y) + '\n30\n0\n40\n0.5\n1\n' + e.text + '\n';
@@ -362,7 +362,7 @@ function entitySegments(e) {
 }
 const _drawEntity = drawEntity;
 drawEntity = function (e, highlight) {
-  if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim'].includes(e.type)) {
+  if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim','donut','revcloud','symbol'].includes(e.type)) {
     ctx.strokeStyle = highlight ? '#facc15' : e.color;
     ctx.lineWidth = (e.width||2) + (highlight?1:0);
     ctx.beginPath();
@@ -527,7 +527,7 @@ hitTest = function (p) {
   const tol = 8 / view.scale;
   for (let i = entities.length - 1; i >= 0; i--) {
     const e = entities[i];
-    if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim'].includes(e.type)) {
+    if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim','donut','revcloud','symbol'].includes(e.type)) {
       for (const s of entitySegments(e))
         if (distToSegment(p, {x1:s[0],y1:s[1],x2:s[2],y2:s[3]}) < tol) return i;
     }
@@ -579,7 +579,7 @@ entitySegments = function (e) {
 };
 const _drawEntity3 = drawEntity;
 drawEntity = function (e, highlight) {
-  if (['ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim'].includes(e.type)) {
+  if (['ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim','donut','revcloud','symbol'].includes(e.type)) {
     ctx.strokeStyle = highlight ? '#facc15' : e.color;
     ctx.lineWidth = (e.width||2) + (highlight?1:0);
     ctx.beginPath();
@@ -592,7 +592,7 @@ hitTest = function (p) {
   const tol = 8 / view.scale;
   for (let i = entities.length - 1; i >= 0; i--) {
     const e = entities[i];
-    if (['ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim'].includes(e.type))
+    if (['ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim','donut','revcloud','symbol'].includes(e.type))
       for (const s of entitySegments(e))
         if (distToSegment(p,{x1:s[0],y1:s[1],x2:s[2],y2:s[3]}) < tol) return i;
   }
@@ -845,14 +845,23 @@ canvas.addEventListener('pointerdown', e => {
     polyligne:'polyline',ellipse:'ellipse',polygone:'polygon',mur:'wall',porte:'door',fenetre:'window',
     escalier:'stairs',toiture:'roof',deplacer:'move',copier:'copy',rotation:'rotate',miroir:'mirror',
     decaler:'offset',ajuster:'trim',prolonger:'extend',echelle:'scale',reseau:'array',decomposer:'explode',
-    cotation:'dimension',texte:'text',hachures:'hatch',mesurer:'measure',surface:'area',selection:'select'};
+    cotation:'dimension',texte:'text',hachures:'hatch',mesurer:'measure',surface:'area',selection:'select',line:'line',circle:'circle',rectangle:'rect',pline:'polyline',arc:'arc',move:'move',copy:'copy',rotate:'rotate',scale:'scale',mirror:'mirror',offset:'offset',trim:'trim',extend:'extend',fillet:'fillet',chamfer:'chamfer',array:'array',explode:'explode',dim:'dimension',text:'text',hatch:'hatch',dist:'measure',area:'area',wall:'wall',door:'door',window:'window',spline:'spline',point:'point',ellipse:'ellipse',polygon:'polygon',join:'join',break:'break',stretch:'stretch',divide:'divide',leader:'leader',donut:'donut',revcloud:'revcloud',mtext:'mtext',lengthen:'lengthen',align:'align',matchprop:'matchprop'};
   const input=bar.querySelector('#commandInput');
   input.addEventListener('keydown',e=>{
     if(e.key!=='Enter') return;
     const raw=input.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     input.value='';
-    if(raw==='annuler'){ undo(); return; }
-    if(raw==='supprimer'){ $('btnDelete').click(); return; }
+    if(raw==='annuler'||raw==='undo'){ undo(); return; }
+    if(raw==='redo'){ redo(); return; }
+    if(raw==='supprimer'||raw==='erase'){ $('btnDelete').click(); return; }
+    if(raw==='zoom'){ $('btnZoomFit').click(); return; }
+    if(raw==='save'){ $('btnSave').click(); return; }
+    if(raw==='open'){ $('btnOpen').click(); return; }
+    if(raw==='export'){ $('btnDXF').click(); return; }
+    if(raw==='overkill'){ overkill(); return; }
+    if(raw==='layer'||raw==='properties'){ status('Gestionnaire de calques et propriétés : panneau à droite.'); return; }
+    if(raw==='units'){ status('Unités : choisissez mètres, centimètres ou millimètres à droite.'); return; }
+    if(raw==='block'||raw==='insert'){ status('Blocs : utilisez Table, Lit, Canapé, Sanitaire, Prise, Lampe, Colonne…'); return; }
     if(raw==='3d'){ $('btn3D').click(); return; }
     if(raw==='sauvegarder'){ $('btnSave').click(); return; }
     const t=commands[raw];
@@ -887,7 +896,7 @@ entitySegments=function(e){
 };
 const _draw4=drawEntity;
 drawEntity=function(e,highlight){
-  if(['spline','point','xline','leader','angdim','raddim'].includes(e.type)){
+  if(['spline','point','xline','leader','angdim','raddim','donut','revcloud','symbol'].includes(e.type)){
     ctx.strokeStyle=highlight?'#facc15':e.color; ctx.fillStyle=ctx.strokeStyle;
     ctx.lineWidth=(e.width||2)+(highlight?1:0); ctx.beginPath();
     for(const s of entitySegments(e)){const a=toScreen(s[0],s[1]),b=toScreen(s[2],s[3]);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
@@ -923,7 +932,7 @@ hitTest=function(p){
   return _hit4(p);
 };
 let pending4=null;
-const extra4=['spline','point','xline','fill','chamfer','fillet','break','join','stretch','divide','angdim','raddim','leader'];
+const extra4=['spline','point','xline','fill','chamfer','fillet','break','join','stretch','divide','angdim','raddim','donut','revcloud','symbol','leader'];
 canvas.addEventListener('pointerdown',e=>{
   if(!extra4.includes(tool)||e.button!==0) return;
   e.stopImmediatePropagation(); e.preventDefault();
@@ -1033,4 +1042,191 @@ document.querySelectorAll('#tools .tool').forEach(btn=>{
     if(hints[btn.dataset.tool])$('hint').textContent=hints[btn.dataset.tool];
   });
 });
+draw();
+
+/* ===== Phase professionnelle : calques, OSNAP, symboles, propriétés ===== */
+/* OSNAP : extrémités, milieux, centres, quadrants, intersections */
+const _snapPro=snap;
+snap=function(p){
+  const pts=[];
+  for(const e of entities){
+    if(e.x1!==undefined){pts.push({x:e.x1,y:e.y1},{x:e.x2,y:e.y2},{x:(e.x1+e.x2)/2,y:(e.y1+e.y2)/2});}
+    if(e.cx!==undefined){pts.push({x:e.cx,y:e.cy});
+      const r=Math.abs(e.r||e.rx||0); if(r)pts.push({x:e.cx+r,y:e.cy},{x:e.cx-r,y:e.cy},{x:e.cx,y:e.cy+r},{x:e.cx,y:e.cy-r});}
+    if(e.points){pts.push(...e.points);
+      for(let i=0;i+1<e.points.length;i++)pts.push({x:(e.points[i].x+e.points[i+1].x)/2,y:(e.points[i].y+e.points[i+1].y)/2});}
+  }
+  const lines=entities.filter(e=>e.type==='line'||e.type==='wall');
+  for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){
+    const q=lineIntersect({x:lines[i].x1,y:lines[i].y1},{x:lines[i].x2,y:lines[i].y2},
+                          {x:lines[j].x1,y:lines[j].y1},{x:lines[j].x2,y:lines[j].y2});
+    if(q&&Math.abs(q.x)<200&&Math.abs(q.y)<200)pts.push(q);
+  }
+  let best=null,bd=0.35;
+  for(const q of pts){const d=Math.hypot(p.x-q.x,p.y-q.y);if(d<bd){bd=d;best=q;}}
+  return best?{x:best.x,y:best.y}:_snapPro(p);
+};
+/* Nouveaux objets : anneau, nuage, multitexte, symboles */
+const _segs5=entitySegments;
+entitySegments=function(e){
+  if(e.type==='donut'){
+    const seg=[];
+    for(const r of [e.r,e.r*0.55]){let prev=null;
+      for(let i=0;i<=40;i++){const a=i/40*Math.PI*2,q=[e.cx+Math.cos(a)*r,e.cy+Math.sin(a)*r];
+        if(prev)seg.push([prev[0],prev[1],q[0],q[1]]);prev=q;}}
+    return seg;
+  }
+  if(e.type==='revcloud'){
+    const seg=[],x1=Math.min(e.x1,e.x2),x2=Math.max(e.x1,e.x2),y1=Math.min(e.y1,e.y2),y2=Math.max(e.y1,e.y2);
+    const arc=(ax,ay,bx,by)=>{const mx=(ax+bx)/2,my=(ay+by)/2,dx=bx-ax,dy=by-ay,len=Math.hypot(dx,dy)||1;
+      seg.push([ax,ay,mx-dy/len*0.18,my+dx/len*0.18],[mx-dy/len*0.18,my+dx/len*0.18,bx,by]);};
+    const nx=Math.max(2,Math.round((x2-x1)/0.6)),ny=Math.max(2,Math.round((y2-y1)/0.6));
+    for(let i=0;i<nx;i++){arc(x1+(x2-x1)*i/nx,y1,x1+(x2-x1)*(i+1)/nx,y1);arc(x2-(x2-x1)*i/nx,y2,x2-(x2-x1)*(i+1)/nx,y2);}
+    for(let i=0;i<ny;i++){arc(x2,y1+(y2-y1)*i/ny,x2,y1+(y2-y1)*(i+1)/ny);arc(x1,y2-(y2-y1)*i/ny,x1,y2-(y2-y1)*(i+1)/ny);}
+    return seg;
+  }
+  if(e.type==='symbol'){
+    const x=e.x,y=e.y,seg=[];
+    if(e.kind==='column')return _segs5({type:'rect',x1:x-0.2,y1:y-0.2,x2:x+0.2,y2:y+0.2})
+      .concat([[x-0.2,y-0.2,x+0.2,y+0.2],[x+0.2,y-0.2,x-0.2,y+0.2]]);
+    if(e.kind==='socket'){let prev=null;for(let i=0;i<=24;i++){const a=i/24*Math.PI*2,q=[x+Math.cos(a)*0.22,y+Math.sin(a)*0.22];
+      if(prev)seg.push([prev[0],prev[1],q[0],q[1]]);prev=q;}
+      seg.push([x-0.1,y-0.08,x-0.1,y+0.08],[x+0.1,y-0.08,x+0.1,y+0.08]);return seg;}
+    if(e.kind==='lamp'){let prev=null;for(let i=0;i<=24;i++){const a=i/24*Math.PI*2,q=[x+Math.cos(a)*0.3,y+Math.sin(a)*0.3];
+      if(prev)seg.push([prev[0],prev[1],q[0],q[1]]);prev=q;}
+      seg.push([x-0.21,y-0.21,x+0.21,y+0.21],[x+0.21,y-0.21,x-0.21,y+0.21]);return seg;}
+    if(e.kind==='switch')return [[x,y,x+0.35,y-0.35],[x-0.08,y,x+0.08,y]];
+    if(e.kind==='tap')return [[x,y+0.3,x,y],[x,y,x+0.35,y],[x+0.35,y,x+0.35,y+0.18],[x-0.12,y+0.3,x+0.12,y+0.3]];
+  }
+  return _segs5(e);
+};
+const _draw5=drawEntity;
+drawEntity=function(e,highlight){
+  if(['donut','revcloud','symbol'].includes(e.type)){
+    ctx.strokeStyle=highlight?'#facc15':e.color;ctx.lineWidth=(e.width||2)+(highlight?1:0);ctx.beginPath();
+    for(const s of entitySegments(e)){const a=toScreen(s[0],s[1]),b=toScreen(s[2],s[3]);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
+    ctx.stroke();
+  } else if(e.type==='mtext'){
+    const s=toScreen(e.x,e.y);ctx.fillStyle=highlight?'#facc15':e.color;ctx.font='15px system-ui';ctx.textAlign='left';
+    e.text.split('\n').forEach((line,i)=>ctx.fillText(line,s.x,s.y+i*19));
+  } else _draw5(e,highlight);
+};
+function overkill(){
+  const seen=new Set(),before=entities.length;
+  entities=entities.filter(e=>{const k=JSON.stringify(e);if(seen.has(k))return false;seen.add(k);return true;});
+  autosave();draw();status('Doublons supprimés : '+(before-entities.length));
+}
+$('btnOverkill').onclick=()=>{pushUndo();overkill();};
+let pending5=null;
+const extra5=['donut','revcloud','mtext','column','socket','lamp','switch','tap','lengthen','align','matchprop'];
+canvas.addEventListener('pointerdown',e=>{
+  if(!extra5.includes(tool)||e.button!==0)return;
+  e.stopImmediatePropagation();e.preventDefault();
+  const m=mousePos(e),raw=toWorld(m.x,m.y),p=snap(raw),st=style();
+  if(['column','socket','lamp','switch','tap'].includes(tool)){
+    const layers={column:'Murs',socket:'Portes et fenêtres',lamp:'Portes et fenêtres',switch:'Portes et fenêtres',tap:'Mobilier'};
+    commit({type:'symbol',kind:tool,x:p.x,y:p.y,...st,layer:layers[tool]});return;
+  }
+  if(tool==='mtext'){
+    const t=prompt('Texte (utilisez \\n pour aller à la ligne) :');if(!t)return;
+    commit({type:'mtext',x:p.x,y:p.y,text:t.replace(/\\n/g,'\n'),...st,layer:'Texte'});return;
+  }
+  if(tool==='lengthen'){
+    const i=hitTest(raw);
+    if(i<0||entities[i].type!=='line'){status('Cliquez une ligne.');return;}
+    const a=entities[i],cur=Math.hypot(a.x2-a.x1,a.y2-a.y1);
+    const nl=parseFloat(prompt('Nouvelle longueur (actuelle : '+cur.toFixed(2)+') :',cur.toFixed(2)));if(!nl)return;
+    const dx=(a.x2-a.x1)/cur,dy=(a.y2-a.y1)/cur;
+    pushUndo();a.x2=a.x1+dx*nl;a.y2=a.y1+dy*nl;autosave();draw();status('Longueur modifiée.');return;
+  }
+  if(tool==='align'||tool==='matchprop'){
+    const i=hitTest(raw);if(i<0){status('Cliquez un élément.');return;}
+    if(!pending5){pending5={index:i};selected=i;draw();
+      status(tool==='align'?'Cliquez la ligne sur laquelle aligner.':'Cliquez l\'élément qui reçoit les propriétés.');return;}
+    pushUndo();
+    if(tool==='matchprop'){
+      const src=entities[pending5.index];
+      entities[i].layer=src.layer;entities[i].color=src.color;entities[i].width=src.width;
+      status('Propriétés copiées : calque, couleur, épaisseur.');
+    } else {
+      const ref=entities[i];
+      if(ref.type!=='line'&&ref.type!=='wall'){status('Cliquez une ligne de référence.');pending5=null;return;}
+      const en=entities[pending5.index],c=entityCenter(en);
+      const ang=Math.atan2(ref.y2-ref.y1,ref.x2-ref.x1),cos=Math.cos(ang),sin=Math.sin(ang);
+      entities[pending5.index]=transformEntity(en,(x,y)=>{const dx=x-c.x,dy=y-c.y;
+        return{x:c.x+dx*cos-dy*sin,y:c.y+dx*sin+dy*cos};});
+      status('Élément aligné.');
+    }
+    pending5=null;autosave();draw();return;
+  }
+  // donut, revcloud : deux clics
+  if(!draft){
+    draft=tool==='donut'?{type:'donut',cx:p.x,cy:p.y,r:0,...st}:{type:'revcloud',x1:p.x,y1:p.y,x2:p.x,y2:p.y,...st,layer:'Texte',color:'#f472b6'};
+    status('Premier point posé. Cliquez le deuxième point.');
+  } else {
+    if(draft.type==='donut')draft.r=Math.hypot(p.x-draft.cx,p.y-draft.cy);
+    else{draft.x2=p.x;draft.y2=p.y;}
+    commit(draft);
+  }
+},true);
+const _upd5=updateDraft;
+updateDraft=function(p){
+  if(draft&&draft.type==='donut'){draft.r=Math.hypot(p.x-draft.cx,p.y-draft.cy);return;}
+  if(draft&&draft.type==='revcloud'){draft.x2=p.x;draft.y2=p.y;return;}
+  _upd5(p);
+};
+/* Gestionnaire de calques + palette de propriétés dans le panneau */
+(function layerManager(){
+  const panel=$('panel');
+  const div=document.createElement('div');
+  div.innerHTML='<h3>Gestionnaire de calques</h3><div id="layerRows"></div>'+
+    '<button id="btnAddLayer" style="width:100%;margin-top:6px">+ Nouveau calque</button>'+
+    '<h3>Propriétés de la sélection</h3><div id="props" class="note">Cliquez un élément avec l\'outil Sélection.</div>'+
+    '<button id="btnApplyProps" style="width:100%;margin-top:6px">Appliquer calque + couleur à la sélection</button>';
+  panel.appendChild(div);
+  const locked=new Set(), frozen=new Set();
+  window.__vectoraLocked=locked;
+  function render(){
+    const rows=$('layerRows');rows.innerHTML='';
+    for(const name of Object.keys(layerColors)){
+      const row=document.createElement('div');
+      row.style.cssText='display:flex;align-items:center;gap:5px;font-size:12px;margin:4px 0';
+      row.innerHTML='<input type="color" value="'+layerColors[name]+'" style="width:26px;padding:0;border:none;background:none">'+
+        '<span style="flex:1">'+name+'</span>'+
+        '<button title="Visible / caché">'+(hiddenLayers.has(name)?'🙈':'👁')+'</button>'+
+        '<button title="Verrouiller">'+(locked.has(name)?'🔒':'🔓')+'</button>'+
+        '<button title="Geler">'+(frozen.has(name)?'❄':'☀')+'</button>';
+      const [color,vis,lock,freeze]=[row.children[0],row.children[2],row.children[3],row.children[4]];
+      color.onchange=()=>{layerColors[name]=color.value;
+        entities.forEach(e=>{if(e.layer===name)e.color=color.value;});autosave();draw();};
+      vis.onclick=()=>{hiddenLayers.has(name)?hiddenLayers.delete(name):hiddenLayers.add(name);render();draw();};
+      lock.onclick=()=>{locked.has(name)?locked.delete(name):locked.add(name);render();
+        status(locked.has(name)?'Calque verrouillé : '+name:'Calque déverrouillé : '+name);};
+      freeze.onclick=()=>{if(frozen.has(name)){frozen.delete(name);hiddenLayers.delete(name);}
+        else{frozen.add(name);hiddenLayers.add(name);}render();draw();
+        status(frozen.has(name)?'Calque gelé : '+name:'Calque dégelé : '+name);};
+      rows.appendChild(row);
+    }
+  }
+  render();
+  $('btnAddLayer').onclick=()=>{
+    const name=prompt('Nom du nouveau calque :');if(!name||layerColors[name])return;
+    layerColors[name]='#e2e8f0';
+    const opt=document.createElement('option');opt.value=name;opt.textContent=name;
+    $('layerSelect').appendChild(opt);$('layerSelect').value=name;
+    render();status('Calque créé : '+name);
+  };
+  $('btnApplyProps').onclick=()=>{
+    if(selected<0){status('Sélectionnez d\'abord un élément.');return;}
+    pushUndo();entities[selected].layer=$('layerSelect').value;
+    entities[selected].color=$('colorInput').value;entities[selected].width=+$('widthInput').value;
+    autosave();draw();status('Propriétés appliquées.');
+  };
+  canvas.addEventListener('pointerup',()=>{
+    const box=$('props');if(!box)return;
+    if(selected>=0&&entities[selected]){const e=entities[selected];
+      box.textContent='Type : '+e.type+' · Calque : '+(e.layer||'-')+' · Couleur : '+e.color+' · Épaisseur : '+(e.width||2);
+    } else box.textContent='Cliquez un élément avec l\'outil Sélection.';
+  });
+})();
 draw();
