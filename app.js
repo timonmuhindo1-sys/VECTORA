@@ -262,7 +262,7 @@ $('btnSVG').onclick = () => {
     else if (e.type === 'rect') body += '<rect x="' + Math.min(e.x1, e.x2) + '" y="' + Math.min(e.y1, e.y2) + '" width="' + Math.abs(e.x2 - e.x1) + '" height="' + Math.abs(e.y2 - e.y1) + '" ' + s + '/>';
     else if (e.type === 'circle') body += '<circle cx="' + e.cx + '" cy="' + e.cy + '" r="' + Math.abs(e.r) + '" ' + s + '/>';
     else if (e.type === 'polyline') body += '<polyline points="' + e.points.map(p => p.x + ',' + p.y).join(' ') + '" ' + s + '/>';
-    else if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block'].includes(e.type)) for (const sg of entitySegments(e)) body += '<line x1="'+sg[0]+'" y1="'+sg[1]+'" x2="'+sg[2]+'" y2="'+sg[3]+'" '+s+'/>';
+    else if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim'].includes(e.type)) for (const sg of entitySegments(e)) body += '<line x1="'+sg[0]+'" y1="'+sg[1]+'" x2="'+sg[2]+'" y2="'+sg[3]+'" '+s+'/>';
     else if (e.type === 'text') body += '<text x="' + e.x + '" y="' + e.y + '" fill="' + e.color + '" font-size="0.5">' + e.text.replace(/[<>&]/g, '') + '</text>';
   }
   download('dessin.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 60 45">' + body + '</svg>', 'image/svg+xml');
@@ -292,7 +292,7 @@ $('btnDXF').onclick = () => {
     } else if (e.type === 'polyline') {
       for (let j = 0; j + 1 < e.points.length; j++)
         dxf += line(e.points[j].x, e.points[j].y, e.points[j+1].x, e.points[j+1].y, layer);
-    } else if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block'].includes(e.type)) {
+    } else if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim'].includes(e.type)) {
       for (const sg of entitySegments(e)) dxf += line(sg[0],sg[1],sg[2],sg[3],layer);
     } else if (e.type === 'text') {
       dxf += '0\nTEXT\n8\n' + layer + '\n10\n' + e.x + '\n20\n' + (-e.y) + '\n30\n0\n40\n0.5\n1\n' + e.text + '\n';
@@ -362,7 +362,7 @@ function entitySegments(e) {
 }
 const _drawEntity = drawEntity;
 drawEntity = function (e, highlight) {
-  if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block'].includes(e.type)) {
+  if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim'].includes(e.type)) {
     ctx.strokeStyle = highlight ? '#facc15' : e.color;
     ctx.lineWidth = (e.width||2) + (highlight?1:0);
     ctx.beginPath();
@@ -527,7 +527,7 @@ hitTest = function (p) {
   const tol = 8 / view.scale;
   for (let i = entities.length - 1; i >= 0; i--) {
     const e = entities[i];
-    if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block'].includes(e.type)) {
+    if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim'].includes(e.type)) {
       for (const s of entitySegments(e))
         if (distToSegment(p, {x1:s[0],y1:s[1],x2:s[2],y2:s[3]}) < tol) return i;
     }
@@ -579,7 +579,7 @@ entitySegments = function (e) {
 };
 const _drawEntity3 = drawEntity;
 drawEntity = function (e, highlight) {
-  if (['ellipse','polygon','stairs','roof','block'].includes(e.type)) {
+  if (['ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim'].includes(e.type)) {
     ctx.strokeStyle = highlight ? '#facc15' : e.color;
     ctx.lineWidth = (e.width||2) + (highlight?1:0);
     ctx.beginPath();
@@ -592,7 +592,7 @@ hitTest = function (p) {
   const tol = 8 / view.scale;
   for (let i = entities.length - 1; i >= 0; i--) {
     const e = entities[i];
-    if (['ellipse','polygon','stairs','roof','block'].includes(e.type))
+    if (['ellipse','polygon','stairs','roof','block','spline','point','xline','leader','fill','chamfer','fillet','angdim','raddim'].includes(e.type))
       for (const s of entitySegments(e))
         if (distToSegment(p,{x1:s[0],y1:s[1],x2:s[2],y2:s[3]}) < tol) return i;
   }
@@ -861,3 +861,176 @@ canvas.addEventListener('pointerdown', e => {
     canvas.focus && canvas.focus();
   });
 })();
+
+/* ===== Outils supplémentaires, sans changer les outils déjà en place ===== */
+const _segs4=entitySegments;
+entitySegments=function(e){
+  if(e.type==='spline'){
+    const seg=[],pts=e.points;
+    for(let i=0;i+1<pts.length;i++){
+      const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+      let prev=null;
+      for(let j=0;j<=12;j++){const t=j/12,t2=t*t,t3=t2*t;
+        const x=0.5*((2*p1.x)+(-p0.x+p2.x)*t+(2*p0.x-5*p1.x+4*p2.x-p3.x)*t2+(-p0.x+3*p1.x-3*p2.x+p3.x)*t3);
+        const y=0.5*((2*p1.y)+(-p0.y+p2.y)*t+(2*p0.y-5*p1.y+4*p2.y-p3.y)*t2+(-p0.y+3*p1.y-3*p2.y+p3.y)*t3);
+        if(prev)seg.push([prev[0],prev[1],x,y]); prev=[x,y];}
+    }
+    return seg;
+  }
+  if(e.type==='point') return [[e.x-0.15,e.y,e.x+0.15,e.y],[e.x,e.y-0.15,e.x,e.y+0.15]];
+  if(e.type==='xline'){const dx=e.x2-e.x1,dy=e.y2-e.y1,len=Math.hypot(dx,dy)||1;
+    return [[e.x1-dx/len*100,e.y1-dy/len*100,e.x1+dx/len*100,e.y1+dy/len*100]];}
+  if(e.type==='leader') return [[e.x1,e.y1,e.x2,e.y2],[e.x2,e.y2,e.x2+1,e.y2]];
+  if(e.type==='angdim'||e.type==='raddim') return [[e.x1,e.y1,e.x2,e.y2]];
+  if(e.type==='fill'||e.type==='chamfer'||e.type==='fillet') return _segs4({type:'rect',x1:e.x1,y1:e.y1,x2:e.x2,y2:e.y2});
+  return _segs4(e);
+};
+const _draw4=drawEntity;
+drawEntity=function(e,highlight){
+  if(['spline','point','xline','leader','angdim','raddim'].includes(e.type)){
+    ctx.strokeStyle=highlight?'#facc15':e.color; ctx.fillStyle=ctx.strokeStyle;
+    ctx.lineWidth=(e.width||2)+(highlight?1:0); ctx.beginPath();
+    for(const s of entitySegments(e)){const a=toScreen(s[0],s[1]),b=toScreen(s[2],s[3]);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);}
+    ctx.stroke();
+    if(e.label){const s=toScreen(e.x2,e.y2);ctx.font='13px system-ui';ctx.textAlign='left';ctx.fillText(e.label,s.x+6,s.y-6);}
+    if(e.type==='leader'&&e.text){const s=toScreen(e.x2+1,e.y2);ctx.font='14px system-ui';ctx.fillText(e.text,s.x+4,s.y+4);}
+  } else if(e.type==='fill'){
+    const a=toScreen(e.x1,e.y1),b=toScreen(e.x2,e.y2);
+    ctx.fillStyle=e.color; ctx.globalAlpha=0.55;
+    ctx.fillRect(Math.min(a.x,b.x),Math.min(a.y,b.y),Math.abs(b.x-a.x),Math.abs(b.y-a.y));
+    ctx.globalAlpha=1;
+  } else if(e.type==='chamfer'||e.type==='fillet'){
+    const x1=Math.min(e.x1,e.x2),x2=Math.max(e.x1,e.x2),y1=Math.min(e.y1,e.y2),y2=Math.max(e.y1,e.y2),d=e.d||0.5;
+    const pts=e.type==='chamfer'
+      ? [[x1+d,y1],[x2-d,y1],[x2,y1+d],[x2,y2-d],[x2-d,y2],[x1+d,y2],[x1,y2-d],[x1,y1+d]]
+      : null;
+    ctx.strokeStyle=highlight?'#facc15':e.color; ctx.lineWidth=(e.width||2)+(highlight?1:0); ctx.beginPath();
+    if(pts){pts.forEach((q,i)=>{const s=toScreen(q[0],q[1]);i?ctx.lineTo(s.x,s.y):ctx.moveTo(s.x,s.y);});ctx.closePath();}
+    else{
+      const a=toScreen(x1,y1),b=toScreen(x2,y2),r=d*view.scale;
+      if(ctx.roundRect) ctx.roundRect(a.x,a.y,b.x-a.x,b.y-a.y,r); else ctx.rect(a.x,a.y,b.x-a.x,b.y-a.y);
+    }
+    ctx.stroke();
+  } else _draw4(e,highlight);
+};
+const _hit4=hitTest;
+hitTest=function(p){
+  const tol=8/view.scale;
+  for(let i=entities.length-1;i>=0;i--){const e=entities[i];
+    if(['spline','point','xline','leader','fill','chamfer','fillet'].includes(e.type))
+      for(const s of entitySegments(e)) if(distToSegment(p,{x1:s[0],y1:s[1],x2:s[2],y2:s[3]})<tol) return i;
+  }
+  return _hit4(p);
+};
+let pending4=null;
+const extra4=['spline','point','xline','fill','chamfer','fillet','break','join','stretch','divide','angdim','raddim','leader'];
+canvas.addEventListener('pointerdown',e=>{
+  if(!extra4.includes(tool)||e.button!==0) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  const m=mousePos(e),raw=toWorld(m.x,m.y),p=snap(raw),st=style();
+  if(tool==='point'){commit({type:'point',x:p.x,y:p.y,...st});return;}
+  if(tool==='spline'){
+    if(!draft){draft={type:'spline',points:[p],...st};status('Cliquez les points de la courbe. Double-cliquez pour terminer.');}
+    else{draft.points.push(p);draw();}
+    return;
+  }
+  if(tool==='chamfer'||tool==='fillet'||tool==='fill'){
+    const i=hitTest(raw);
+    if(i<0||entities[i].type!=='rect'){status('Cliquez d\'abord un rectangle.');return;}
+    const r=entities[i];
+    if(tool==='fill'){commit({type:'fill',x1:r.x1,y1:r.y1,x2:r.x2,y2:r.y2,...st});return;}
+    const d=parseFloat(prompt(tool==='chamfer'?'Distance du chanfrein :':'Rayon du raccord :','0.5')); if(!d)return;
+    pushUndo(); entities[i]={type:tool,x1:r.x1,y1:r.y1,x2:r.x2,y2:r.y2,d,layer:r.layer,color:r.color,width:r.width};
+    autosave();draw();status('Fait.');return;
+  }
+  if(tool==='break'){
+    const i=hitTest(raw);
+    if(i<0||entities[i].type!=='line'){status('Cliquez une ligne à couper.');return;}
+    const a=entities[i],dx=a.x2-a.x1,dy=a.y2-a.y1,len2=dx*dx+dy*dy||1;
+    let t=((raw.x-a.x1)*dx+(raw.y-a.y1)*dy)/len2;t=Math.max(0.05,Math.min(0.95,t));
+    const q={x:a.x1+t*dx,y:a.y1+t*dy};
+    pushUndo(); entities.splice(i,1,
+      {type:'line',x1:a.x1,y1:a.y1,x2:q.x,y2:q.y,layer:a.layer,color:a.color,width:a.width},
+      {type:'line',x1:q.x,y1:q.y,x2:a.x2,y2:a.y2,layer:a.layer,color:a.color,width:a.width});
+    autosave();draw();status('Ligne coupée en deux.');return;
+  }
+  if(tool==='join'){
+    const i=hitTest(raw);
+    if(i<0||entities[i].type!=='line'){status('Cliquez une ligne.');return;}
+    if(!pending4){pending4={index:i};selected=i;draw();status('Cliquez la deuxième ligne à joindre.');return;}
+    const a=entities[pending4.index],b=entities[i];
+    const ends=[[a.x1,a.y1],[a.x2,a.y2]],endsB=[[b.x1,b.y1],[b.x2,b.y2]];
+    let farA=ends[0],farB=endsB[0],best=1e9;
+    for(const ea of ends)for(const eb of endsB){const d=Math.hypot(ea[0]-eb[0],ea[1]-eb[1]);
+      if(d<best){best=d;farA=ends.find(q=>q!==ea);farB=endsB.find(q=>q!==eb);}}
+    pushUndo();
+    const joined={type:'line',x1:farA[0],y1:farA[1],x2:farB[0],y2:farB[1],layer:a.layer,color:a.color,width:a.width};
+    entities=entities.filter((_,idx)=>idx!==pending4.index&&idx!==i); entities.push(joined);
+    pending4=null;autosave();draw();status('Lignes jointes.');return;
+  }
+  if(tool==='stretch'){
+    const i=hitTest(raw); if(i<0){status('Cliquez l\'élément à étirer.');return;}
+    const fx=parseFloat(prompt('Étirer en largeur (facteur, 1 = pareil) :','1.5'))||1;
+    const fy=parseFloat(prompt('Étirer en hauteur (facteur, 1 = pareil) :','1'))||1;
+    const c=entityCenter(entities[i]);
+    pushUndo(); entities[i]=transformEntity(entities[i],(x,y)=>({x:c.x+(x-c.x)*fx,y:c.y+(y-c.y)*fy}));
+    autosave();draw();status('Fait.');return;
+  }
+  if(tool==='divide'){
+    const i=hitTest(raw);
+    if(i<0||entities[i].type!=='line'){status('Cliquez une ligne à diviser.');return;}
+    const n=parseInt(prompt('Diviser en combien de parties ?','4'))||4, a=entities[i];
+    pushUndo();
+    for(let k=1;k<n;k++) entities.push({type:'point',x:a.x1+(a.x2-a.x1)*k/n,y:a.y1+(a.y2-a.y1)*k/n,layer:a.layer,color:'#facc15',width:3});
+    autosave();draw();status('Ligne divisée en '+n+' parties.');return;
+  }
+  if(tool==='raddim'){
+    const i=hitTest(raw);
+    if(i<0||entities[i].type!=='circle'){status('Cliquez un cercle.');return;}
+    const c=entities[i];
+    commit({type:'raddim',x1:c.cx,y1:c.cy,x2:c.cx+Math.abs(c.r)*0.707,y2:c.cy-Math.abs(c.r)*0.707,
+      label:'R '+Math.abs(c.r).toFixed(2)+' · ⌀ '+(2*Math.abs(c.r)).toFixed(2)+' '+$('unitSelect').value,
+      layer:'Cotations',color:layerColors['Cotations'],width:2});
+    return;
+  }
+  if(tool==='angdim'){
+    if(!pending4){pending4={pts:[p]};status('Cliquez le sommet de l\'angle.');return;}
+    pending4.pts.push(p);
+    if(pending4.pts.length<3){status('Cliquez le dernier point de l\'angle.');return;}
+    const [a,v,b]=pending4.pts;
+    const ang=Math.abs(Math.atan2(b.y-v.y,b.x-v.x)-Math.atan2(a.y-v.y,a.x-v.x))*180/Math.PI;
+    const shown=ang>180?360-ang:ang;
+    pending4=null;
+    commit({type:'angdim',x1:v.x,y1:v.y,x2:v.x+1.2,y2:v.y-0.6,label:shown.toFixed(1)+'°',
+      layer:'Cotations',color:layerColors['Cotations'],width:2});
+    return;
+  }
+  // xline, leader : deux clics
+  if(!draft){draft={type:tool,x1:p.x,y1:p.y,x2:p.x,y2:p.y,...st};status('Premier point posé. Cliquez le deuxième point.');}
+  else{
+    draft.x2=p.x;draft.y2=p.y;
+    if(tool==='leader'){const t=prompt('Texte du repère :'); if(!t){draft=null;draw();return;} draft.text=t;draft.layer='Texte';}
+    commit(draft);
+  }
+},true);
+canvas.addEventListener('dblclick',()=>{
+  if(tool==='spline'&&draft&&draft.points.length>1) commit(draft);
+});
+const _upd4=updateDraft;
+updateDraft=function(p){
+  if(draft&&(draft.type==='xline'||draft.type==='leader')){draft.x2=p.x;draft.y2=p.y;return;}
+  _upd4(p);
+};
+document.querySelectorAll('#tools .tool').forEach(btn=>{
+  btn.addEventListener('click',()=>{pending4=null;
+    const hints={spline:'Cliquez les points de la courbe. Double-cliquez pour terminer.',point:'Cliquez l\'endroit du point.',
+      xline:'Cliquez deux points de la droite de construction.',fill:'Cliquez un rectangle à remplir.',
+      chamfer:'Cliquez un rectangle pour couper ses coins.',fillet:'Cliquez un rectangle pour arrondir ses coins.',
+      break:'Cliquez l\'endroit où couper la ligne.',join:'Cliquez la première ligne, puis la deuxième.',
+      stretch:'Cliquez l\'élément à étirer.',divide:'Cliquez une ligne à diviser.',
+      angdim:'Cliquez un côté, le sommet, puis l\'autre côté.',raddim:'Cliquez un cercle.',
+      leader:'Cliquez l\'élément, puis l\'endroit du texte.'};
+    if(hints[btn.dataset.tool])$('hint').textContent=hints[btn.dataset.tool];
+  });
+});
+draw();

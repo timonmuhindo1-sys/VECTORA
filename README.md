@@ -18,6 +18,11 @@ l'ordinateur et pour travailler même sans connexion.
 - Échelle, réseau (copies en rangées), ajuster, prolonger, décomposer
 - Cartouche du plan, flèche du Nord, impression / PDF
 - Ouvrir un fichier **DXF** existant
+- Ruban CAO (Dessin, Architecture, Modification, Annotation), ligne de commande
+  (LIGNE, MUR, PORTE…), onglets Modèle / Présentation
+- Porte intelligente qui se place sur le mur, en orange
+- Spline, point, droite de construction, remplissage, chanfrein, raccord,
+  couper, joindre, étirer, diviser, cotation angulaire, rayon/diamètre, repère
 - Calques (murs, portes et fenêtres, cotations, texte, mobilier), couleurs, épaisseur
 - Annuler / refaire, supprimer
 - Sauvegarde automatique du travail dans l'ordinateur (hors ligne)
