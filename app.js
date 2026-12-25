@@ -1459,3 +1459,135 @@ draw();
   });
   draw();
 })();
+
+/* ===== Étape 4 : moteur de commandes avec étapes + Étape 5 : POLAR/tracking ===== */
+(function step4and5(){
+  const G=window.VectoraGeometry;
+  let lastCommand=null, polarMode=false;
+  // Barre d'instruction de commande (étape de saisie en cours)
+  const promptBar=document.createElement('div');
+  promptBar.id='commandPrompt';
+  promptBar.style.cssText='background:#16263f;color:#bae6fd;border-top:1px solid #2b4a73;padding:6px 12px;font-size:13px';
+  promptBar.textContent='Commande : tapez LINE, CIRCLE, MOVE… ou cliquez un outil.';
+  const footer=document.querySelector('footer');
+  footer.parentNode.insertBefore(promptBar,footer);
+  const prompts={
+    line:'LINE — Spécifiez le premier point :',circle:'CIRCLE — Spécifiez le centre :',
+    rect:'RECTANGLE — Spécifiez le premier coin :',arc:'ARC — Spécifiez le centre :',
+    polyline:'PLINE — Spécifiez le premier point :',spline:'SPLINE — Spécifiez le premier point :',
+    ellipse:'ELLIPSE — Spécifiez le centre :',polygon:'POLYGON — Spécifiez le centre :',
+    wall:'MUR — Spécifiez le premier point :',door:'PORTE — Cliquez sur un mur :',
+    move:'MOVE — Sélectionnez l\'objet, puis la nouvelle place :',
+    copy:'COPY — Sélectionnez l\'objet, puis la place de la copie :',
+    rotate:'ROTATE — Sélectionnez l\'objet, puis le point de rotation :',
+    mirror:'MIRROR — Sélectionnez l\'objet, puis l\'axe de symétrie :',
+    offset:'OFFSET — Sélectionnez l\'objet à décaler :',
+    trim:'TRIM — Sélectionnez la ligne à couper, puis la limite :',
+    extend:'EXTEND — Sélectionnez la ligne à prolonger, puis la limite :',
+    dimension:'DIM — Spécifiez le premier point :',text:'TEXT — Spécifiez le point d\'insertion :',
+    hatch:'HATCH — Cliquez un rectangle fermé :',select:'Sélectionnez un objet ou glissez une fenêtre :'
+  };
+  function updatePrompt(){
+    let txt=prompts[tool]||('Commande : '+tool.toUpperCase());
+    if(draft){
+      if(tool==='line')txt='LINE — Spécifiez le point suivant [Coordonnées / Distance / Entrée pour terminer] :';
+      else if(tool==='polyline'||tool==='spline')txt=tool.toUpperCase()+' — Point suivant [C = Fermer / Entrée pour terminer] :';
+      else if(tool==='circle')txt='CIRCLE — Spécifiez le rayon [tapez un nombre, ou D pour diamètre] :';
+      else txt=tool.toUpperCase()+' — Spécifiez le point suivant :';
+    }
+    promptBar.textContent=txt;
+  }
+  setInterval(updatePrompt,400);
+  document.querySelectorAll('#tools .tool').forEach(b=>b.addEventListener('click',()=>{
+    lastCommand=b.dataset.tool;setTimeout(updatePrompt,50);
+  }));
+
+  // Options dans la ligne de commande + Entrée vide = relancer la dernière commande
+  setTimeout(()=>{
+    const input=document.getElementById('commandInput');if(!input)return;
+    input.addEventListener('keydown',e=>{
+      if(e.key!=='Enter')return;
+      const raw=input.value.trim();
+      if(raw===''){
+        if(lastCommand&&!draft){
+          e.stopImmediatePropagation();
+          document.querySelector('[data-tool="'+lastCommand+'"]')?.click();
+          status('Commande relancée : '+lastCommand.toUpperCase());
+        }
+        return;
+      }
+      const opt=G.parseOption(raw);
+      if(!opt)return;
+      e.stopImmediatePropagation();input.value='';
+      if(opt==='close'&&(tool==='polyline'||tool==='spline')&&draft&&draft.points.length>2){
+        draft.points.push({...draft.points[0]});commit(draft);status('Contour fermé.');
+      } else if(opt==='finish'){
+        if(draft&&(tool==='polyline'||tool==='spline')&&draft.points.length>1)commit(draft);
+        else{draft=null;draw();}
+        status('Commande terminée.');
+      } else if(opt==='undo'){
+        if(draft&&draft.points&&draft.points.length>1){draft.points.pop();draw();status('Dernier point annulé.');}
+        else undo();
+      } else if(opt==='diameter'&&draft&&draft.type==='circle'){
+        const d=parseFloat(prompt('Diamètre du cercle :'));if(d){draft.r=Math.abs(d)/2;commit(draft);status('Cercle créé, diamètre '+d);}
+      } else if(opt==='radius'&&draft&&draft.type==='circle'){
+        const r=parseFloat(prompt('Rayon du cercle :'));if(r){draft.r=Math.abs(r);commit(draft);status('Cercle créé, rayon '+r);}
+      } else status('Option '+raw.toUpperCase()+' : non applicable à l\'étape actuelle.');
+      updatePrompt();
+    },true);
+  },500);
+
+  // Clic droit : terminer la commande en cours, sinon relancer la dernière
+  canvas.addEventListener('contextmenu',e=>{
+    e.preventDefault();
+    if(draft&&(tool==='polyline'||tool==='spline')&&draft.points.length>1){commit(draft);status('Terminé au clic droit.');}
+    else if(draft){draft=null;draw();status('Commande terminée au clic droit.');}
+    else if(lastCommand){document.querySelector('[data-tool="'+lastCommand+'"]')?.click();
+      status('Commande relancée : '+lastCommand.toUpperCase());}
+  });
+
+  /* Étape 5 : POLAR (angles 15°), ORTHO déjà présent, tracking */
+  const panel=$('panel');
+  const div=document.createElement('div');
+  div.innerHTML='<h3>Aides au dessin</h3>'+
+    '<label><input type="checkbox" id="polarInput"> Mode POLAR (angles de 15°)</label>'+
+    '<label><input type="checkbox" id="trackingInput" checked> Tracking (guides d\'alignement)</label>'+
+    '<p class="note">ORTHO, grille et accrochage OSNAP sont dans les Options ci-dessus. '+
+    'F8 = ORTHO, F10 = POLAR.</p>';
+  panel.appendChild(div);
+  div.querySelector('#polarInput').onchange=ev=>{polarMode=ev.target.checked;
+    status('Mode POLAR '+(polarMode?'activé (15°)':'désactivé'));};
+  addEventListener('keydown',e=>{
+    if(e.key==='F8'){e.preventDefault();const o=$('orthoInput');o.checked=!o.checked;
+      status('ORTHO '+(o.checked?'activé':'désactivé'));}
+    if(e.key==='F10'){e.preventDefault();const p=div.querySelector('#polarInput');
+      p.checked=!p.checked;polarMode=p.checked;status('POLAR '+(polarMode?'activé':'désactivé'));}
+  });
+  // POLAR appliqué à l'aperçu du point suivant
+  const _upd=updateDraft;
+  updateDraft=function(p){
+    let q=p;
+    if(polarMode&&draft&&draft.x1!==undefined)
+      q=G.polarSnap({x:draft.x1,y:draft.y1},p,15);
+    _upd(q);
+  };
+  // Tracking : guides horizontaux/verticaux vers les points existants
+  canvas.addEventListener('pointermove',e=>{
+    if(!div.querySelector('#trackingInput').checked)return;
+    const m=mousePos(e),raw=toWorld(m.x,m.y);
+    const pts=[];
+    for(const en of entities){
+      if(en.x1!==undefined)pts.push({x:en.x1,y:en.y1},{x:en.x2,y:en.y2});
+      if(en.cx!==undefined)pts.push({x:en.cx,y:en.cy});
+    }
+    ctx.save();ctx.strokeStyle='rgba(52,211,153,.55)';ctx.setLineDash([5,5]);ctx.lineWidth=1;
+    for(const q of pts){
+      if(Math.abs(q.x-raw.x)<0.12){const s=toScreen(q.x,q.y);
+        ctx.beginPath();ctx.moveTo(s.x,0);ctx.lineTo(s.x,canvas.height);ctx.stroke();}
+      if(Math.abs(q.y-raw.y)<0.12){const s=toScreen(q.x,q.y);
+        ctx.beginPath();ctx.moveTo(0,s.y);ctx.lineTo(canvas.width,s.y);ctx.stroke();}
+    }
+    ctx.restore();
+  });
+  updatePrompt();draw();
+})();

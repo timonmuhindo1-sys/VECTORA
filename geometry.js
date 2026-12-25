@@ -77,3 +77,25 @@
   G.arcPoints=function(center,radius,a1,a2,steps){const pts=[];steps=steps||24;for(let i=0;i<=steps;i++){const a=a1+(a2-a1)*i/steps;pts.push({x:center.x+Math.cos(a)*radius,y:center.y+Math.sin(a)*radius});}return pts;};
   G.lengthAngle=function(a,b){return{length:G.dist(a,b),angleDeg:G.angle(a,b)*180/Math.PI};};
 })();
+/* Étape 4/5 : options de commande et POLAR */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry; if(!G)return;
+  G.parseOption=function(text){
+    const s=String(text||'').trim().toLowerCase();
+    const map={c:'close',close:'close',fermer:'close',f:'close',
+      t:'finish',terminer:'finish',fin:'finish',
+      r:'radius',rayon:'radius',radius:'radius',
+      d:'diameter',diametre:'diameter',diameter:'diameter',
+      a:'angle',angle:'angle',u:'undo',annuler:'undo',undo:'undo',
+      m:'multiple',multiple:'multiple',copier:'copy',copy:'copy',
+      centre:'center',center:'center',distance:'distance'};
+    return map[s]||null;
+  };
+  G.polarSnap=function(base,point,incrementDeg){
+    const dx=point.x-base.x,dy=point.y-base.y,len=Math.hypot(dx,dy);
+    if(!len)return point;
+    const step=(incrementDeg||15)*Math.PI/180;
+    const ang=Math.round(Math.atan2(dy,dx)/step)*step;
+    return{x:base.x+Math.cos(ang)*len,y:base.y+Math.sin(ang)*len};
+  };
+})();
