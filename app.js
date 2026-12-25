@@ -262,7 +262,7 @@ $('btnSVG').onclick = () => {
     else if (e.type === 'rect') body += '<rect x="' + Math.min(e.x1, e.x2) + '" y="' + Math.min(e.y1, e.y2) + '" width="' + Math.abs(e.x2 - e.x1) + '" height="' + Math.abs(e.y2 - e.y1) + '" ' + s + '/>';
     else if (e.type === 'circle') body += '<circle cx="' + e.cx + '" cy="' + e.cy + '" r="' + Math.abs(e.r) + '" ' + s + '/>';
     else if (e.type === 'polyline') body += '<polyline points="' + e.points.map(p => p.x + ',' + p.y).join(' ') + '" ' + s + '/>';
-    else if (['wall','door','window','hatch'].includes(e.type)) for (const sg of entitySegments(e)) body += '<line x1="'+sg[0]+'" y1="'+sg[1]+'" x2="'+sg[2]+'" y2="'+sg[3]+'" '+s+'/>';
+    else if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block'].includes(e.type)) for (const sg of entitySegments(e)) body += '<line x1="'+sg[0]+'" y1="'+sg[1]+'" x2="'+sg[2]+'" y2="'+sg[3]+'" '+s+'/>';
     else if (e.type === 'text') body += '<text x="' + e.x + '" y="' + e.y + '" fill="' + e.color + '" font-size="0.5">' + e.text.replace(/[<>&]/g, '') + '</text>';
   }
   download('dessin.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -5 60 45">' + body + '</svg>', 'image/svg+xml');
@@ -292,7 +292,7 @@ $('btnDXF').onclick = () => {
     } else if (e.type === 'polyline') {
       for (let j = 0; j + 1 < e.points.length; j++)
         dxf += line(e.points[j].x, e.points[j].y, e.points[j+1].x, e.points[j+1].y, layer);
-    } else if (['wall','door','window','hatch'].includes(e.type)) {
+    } else if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block'].includes(e.type)) {
       for (const sg of entitySegments(e)) dxf += line(sg[0],sg[1],sg[2],sg[3],layer);
     } else if (e.type === 'text') {
       dxf += '0\nTEXT\n8\n' + layer + '\n10\n' + e.x + '\n20\n' + (-e.y) + '\n30\n0\n40\n0.5\n1\n' + e.text + '\n';
@@ -362,7 +362,7 @@ function entitySegments(e) {
 }
 const _drawEntity = drawEntity;
 drawEntity = function (e, highlight) {
-  if (['wall','door','window','hatch'].includes(e.type)) {
+  if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block'].includes(e.type)) {
     ctx.strokeStyle = highlight ? '#facc15' : e.color;
     ctx.lineWidth = (e.width||2) + (highlight?1:0);
     ctx.beginPath();
@@ -527,10 +527,235 @@ hitTest = function (p) {
   const tol = 8 / view.scale;
   for (let i = entities.length - 1; i >= 0; i--) {
     const e = entities[i];
-    if (['wall','door','window','hatch'].includes(e.type)) {
+    if (['wall','door','window','hatch','ellipse','polygon','stairs','roof','block'].includes(e.type)) {
       for (const s of entitySegments(e))
         if (distToSegment(p, {x1:s[0],y1:s[1],x2:s[2],y2:s[3]}) < tol) return i;
     }
   }
   return _hitTest(p);
 };
+
+/* ================= Troisième partie ================= */
+const _entitySegments = entitySegments;
+entitySegments = function (e) {
+  const seg = [];
+  if (e.type === 'ellipse' || e.type === 'polygon') {
+    const n = e.type === 'polygon' ? e.sides : 48; let prev = null;
+    for (let i = 0; i <= n; i++) {
+      const a = i / n * Math.PI * 2 - Math.PI / 2;
+      const q = [e.cx + Math.cos(a) * e.rx, e.cy + Math.sin(a) * (e.ry ?? e.rx)];
+      if (prev) seg.push([prev[0], prev[1], q[0], q[1]]);
+      prev = q;
+    }
+    return seg;
+  }
+  if (e.type === 'stairs') {
+    const steps = Math.max(3, Math.round(Math.abs(e.y2 - e.y1) / 0.28) || 8);
+    seg.push([e.x1,e.y1,e.x1,e.y2],[e.x2,e.y1,e.x2,e.y2]);
+    for (let i = 0; i <= steps; i++) { const y = e.y1 + (e.y2-e.y1)*i/steps; seg.push([e.x1,y,e.x2,y]); }
+    seg.push([(e.x1+e.x2)/2, e.y1, (e.x1+e.x2)/2, e.y2]);
+    return seg;
+  }
+  if (e.type === 'roof') {
+    const x1=Math.min(e.x1,e.x2),x2=Math.max(e.x1,e.x2),y1=Math.min(e.y1,e.y2),y2=Math.max(e.y1,e.y2);
+    const inset=Math.min(x2-x1,y2-y1)/2, horiz=(x2-x1)>=(y2-y1);
+    seg.push([x1,y1,x2,y1],[x2,y1,x2,y2],[x2,y2,x1,y2],[x1,y2,x1,y1]);
+    if (horiz) { const ym=(y1+y2)/2; seg.push([x1+inset,ym,x2-inset,ym],[x1,y1,x1+inset,ym],[x1,y2,x1+inset,ym],[x2,y1,x2-inset,ym],[x2,y2,x2-inset,ym]); }
+    else { const xm=(x1+x2)/2; seg.push([xm,y1+inset,xm,y2-inset],[x1,y1,xm,y1+inset],[x2,y1,xm,y1+inset],[x1,y2,xm,y2-inset],[x2,y2,xm,y2-inset]); }
+    return seg;
+  }
+  if (e.type === 'block') {
+    const x=e.x, y=e.y, w=e.w, h=e.h;
+    seg.push([x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]);
+    if (e.kind==='bed') seg.push([x,y+h*0.22,x+w,y+h*0.22],[x+w/2,y,x+w/2,y+h*0.22]);
+    else if (e.kind==='sofa') seg.push([x,y+h*0.3,x+w,y+h*0.3],[x+w/3,y+h*0.3,x+w/3,y+h],[x+2*w/3,y+h*0.3,x+2*w/3,y+h]);
+    else if (e.kind==='wc') { seg.push([x,y,x+w,y+h*0.35],[x+w,y+h*0.35,x,y+h*0.35]);
+      let prev=null; for(let i=0;i<=24;i++){const a=i/24*Math.PI*2,q=[x+w/2+Math.cos(a)*w*0.32,y+h*0.68+Math.sin(a)*h*0.26]; if(prev)seg.push([prev[0],prev[1],q[0],q[1]]); prev=q;} }
+    else if (e.kind==='table') for (const [cx,cy] of [[x+0.15,y+0.15],[x+w-0.15,y+0.15],[x+w-0.15,y+h-0.15],[x+0.15,y+h-0.15]])
+      seg.push([cx-0.08,cy,cx+0.08,cy],[cx,cy-0.08,cx,cy+0.08]);
+    return seg;
+  }
+  return _entitySegments(e);
+};
+const _drawEntity3 = drawEntity;
+drawEntity = function (e, highlight) {
+  if (['ellipse','polygon','stairs','roof','block'].includes(e.type)) {
+    ctx.strokeStyle = highlight ? '#facc15' : e.color;
+    ctx.lineWidth = (e.width||2) + (highlight?1:0);
+    ctx.beginPath();
+    for (const s of entitySegments(e)) { const a=toScreen(s[0],s[1]), b=toScreen(s[2],s[3]); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); }
+    ctx.stroke();
+  } else _drawEntity3(e, highlight);
+};
+const _hitTest3 = hitTest;
+hitTest = function (p) {
+  const tol = 8 / view.scale;
+  for (let i = entities.length - 1; i >= 0; i--) {
+    const e = entities[i];
+    if (['ellipse','polygon','stairs','roof','block'].includes(e.type))
+      for (const s of entitySegments(e))
+        if (distToSegment(p,{x1:s[0],y1:s[1],x2:s[2],y2:s[3]}) < tol) return i;
+  }
+  return _hitTest3(p);
+};
+function lineIntersect(a,b,c,d){
+  const den=(a.x-b.x)*(c.y-d.y)-(a.y-b.y)*(c.x-d.x); if(!den) return null;
+  const t=((a.x-c.x)*(c.y-d.y)-(a.y-c.y)*(c.x-d.x))/den;
+  return {x:a.x+t*(b.x-a.x), y:a.y+t*(b.y-a.y)};
+}
+let pending3=null;
+const extra3=['ellipse','polygon','stairs','roof','table','bed','sofa','wc','scale','array','trim','extend','explode'];
+canvas.addEventListener('pointerdown', e => {
+  if (!extra3.includes(tool) || e.button!==0) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  const m=mousePos(e), raw=toWorld(m.x,m.y), p=snap(raw), st=style();
+  const blocks={table:[1.4,0.9],bed:[1.6,2.0],sofa:[2.0,0.9],wc:[0.8,1.2]};
+  if (blocks[tool]) { commit({type:'block',kind:tool,x:p.x,y:p.y,w:blocks[tool][0],h:blocks[tool][1],...st,layer:'Mobilier',color:layerColors['Mobilier']}); return; }
+  if (tool==='explode') {
+    const i=hitTest(raw); if(i<0){status('Cliquez un élément à décomposer.');return;}
+    const segs=entitySegments(entities[i]);
+    if(!segs.length){status('Cet élément ne peut pas être décomposé.');return;}
+    pushUndo();
+    const base=entities[i]; entities.splice(i,1);
+    for(const s of segs) entities.push({type:'line',x1:s[0],y1:s[1],x2:s[2],y2:s[3],layer:base.layer,color:base.color,width:base.width});
+    autosave(); draw(); status('Élément décomposé en '+segs.length+' lignes.'); return;
+  }
+  if (tool==='scale'||tool==='array') {
+    const i=hitTest(raw); if(i<0){status('Cliquez d\'abord l\'élément.');return;}
+    const en=entities[i], c=entityCenter(en);
+    if(tool==='scale'){
+      const f=parseFloat(prompt('Facteur d\'échelle (2 = deux fois plus grand, 0.5 = moitié) :','2')); if(!f) return;
+      pushUndo(); entities[i]=transformEntity(en,(x,y)=>({x:c.x+(x-c.x)*f,y:c.y+(y-c.y)*f}));
+      if(entities[i].r) entities[i].r*=f; if(entities[i].rx){entities[i].rx*=f;entities[i].ry*=f;}
+      if(entities[i].w){entities[i].w*=f;entities[i].h*=f;}
+    } else {
+      const cols=parseInt(prompt('Nombre de colonnes :','3'))||1, rows=parseInt(prompt('Nombre de rangées :','2'))||1;
+      const dx=parseFloat(prompt('Distance entre colonnes :','2'))||2, dy=parseFloat(prompt('Distance entre rangées :','2'))||2;
+      pushUndo();
+      for(let r=0;r<rows;r++) for(let col=0;col<cols;col++) if(r||col)
+        entities.push(transformEntity(en,(x,y)=>({x:x+col*dx,y:y+r*dy})));
+    }
+    autosave(); draw(); status('Fait.'); return;
+  }
+  if (tool==='trim'||tool==='extend') {
+    if(!pending3){
+      const i=hitTest(raw);
+      if(i<0||entities[i].type!=='line'){status('Cliquez d\'abord la ligne à '+(tool==='trim'?'ajuster.':'prolonger.'));return;}
+      pending3={action:tool,index:i,click:p}; selected=i; draw();
+      status('Cliquez maintenant la ligne limite.'); return;
+    }
+    const j=hitTest(raw);
+    if(j<0||entities[j].type!=='line'){status('Cliquez une ligne limite.');return;}
+    const a=entities[pending3.index], b=entities[j];
+    const inter=lineIntersect({x:a.x1,y:a.y1},{x:a.x2,y:a.y2},{x:b.x1,y:b.y1},{x:b.x2,y:b.y2});
+    if(!inter){status('Ces lignes ne se croisent pas.');pending3=null;return;}
+    pushUndo();
+    if(pending3.action==='trim'){
+      // garder le côté cliqué au départ
+      const d1=Math.hypot(pending3.click.x-a.x1,pending3.click.y-a.y1);
+      const d2=Math.hypot(pending3.click.x-a.x2,pending3.click.y-a.y2);
+      if(d1<d2){a.x2=inter.x;a.y2=inter.y;} else {a.x1=inter.x;a.y1=inter.y;}
+    } else {
+      const d1=Math.hypot(inter.x-a.x1,inter.y-a.y1), d2=Math.hypot(inter.x-a.x2,inter.y-a.y2);
+      if(d1>d2){a.x2=inter.x;a.y2=inter.y;} else {a.x1=inter.x;a.y1=inter.y;}
+    }
+    pending3=null; autosave(); draw(); status('Fait.'); return;
+  }
+  // ellipse, polygon, stairs, roof : deux clics
+  if(!draft){
+    if(tool==='ellipse') draft={type:'ellipse',cx:p.x,cy:p.y,rx:0,ry:0,...st};
+    else if(tool==='polygon'){
+      const sides=parseInt(prompt('Nombre de côtés du polygone :','6'))||6;
+      draft={type:'polygon',cx:p.x,cy:p.y,rx:0,ry:0,sides:Math.max(3,sides),...st};
+    }
+    else draft={type:tool,x1:p.x,y1:p.y,x2:p.x,y2:p.y,...st};
+    status('Premier point posé. Cliquez le deuxième point.');
+  } else {
+    updateDraft3(p); commit(draft);
+  }
+}, true);
+function updateDraft3(p){
+  if(!draft) return;
+  if(draft.type==='ellipse'){draft.rx=Math.abs(p.x-draft.cx);draft.ry=Math.abs(p.y-draft.cy);}
+  else if(draft.type==='polygon'){draft.rx=draft.ry=Math.hypot(p.x-draft.cx,p.y-draft.cy);}
+  else if(draft.type==='stairs'||draft.type==='roof'){draft.x2=p.x;draft.y2=p.y;}
+}
+const _updateDraft3=updateDraft;
+updateDraft=function(p){
+  if(draft&&['ellipse','polygon','stairs','roof'].includes(draft.type)){updateDraft3(p);return;}
+  _updateDraft3(p);
+};
+document.querySelectorAll('#tools .tool').forEach(btn=>{
+  btn.addEventListener('click',()=>{ pending3=null;
+    const hints={ellipse:'Cliquez le centre, puis le bord.',polygon:'Cliquez le centre, puis le bord.',
+      stairs:'Cliquez un coin de l\'escalier, puis le coin opposé.',roof:'Cliquez un coin du toit, puis le coin opposé.',
+      table:'Cliquez l\'endroit de la table.',bed:'Cliquez l\'endroit du lit.',sofa:'Cliquez l\'endroit du canapé.',
+      wc:'Cliquez l\'endroit du sanitaire.',scale:'Cliquez l\'élément à agrandir ou réduire.',
+      array:'Cliquez l\'élément à copier en rangées.',trim:'Cliquez la ligne à couper, puis la ligne limite.',
+      extend:'Cliquez la ligne à prolonger, puis la ligne limite.',explode:'Cliquez l\'élément à décomposer en lignes.'};
+    if(hints[btn.dataset.tool]) $('hint').textContent=hints[btn.dataset.tool];
+  });
+});
+/* Cartouche, Nord, impression */
+$('btnTitle').onclick=()=>{
+  pushUndo();
+  const x=0,y=12,w=16,h=2.4,st={layer:'Texte',color:'#e2e8f0',width:2};
+  entities.push({type:'rect',x1:x,y1:y,x2:x+w,y2:y+h,...st},
+    {type:'line',x1:x,y1:y+h/2,x2:x+w,y2:y+h/2,...st},
+    {type:'line',x1:x+w*0.62,y1:y,x2:x+w*0.62,y2:y+h,...st},
+    {type:'text',x:x+0.3,y:y+0.75,text:'VECTORA — Plan de dessin technique',...st},
+    {type:'text',x:x+0.3,y:y+1.95,text:'Dessiné par : Timon',...st},
+    {type:'text',x:x+w*0.65,y:y+0.75,text:'Échelle : 1:50',...st},
+    {type:'text',x:x+w*0.65,y:y+1.95,text:'Date : '+new Date().toLocaleDateString('fr-FR'),...st});
+  autosave(); draw(); status('Cartouche ajouté sous le dessin.');
+};
+$('btnNorth').onclick=()=>{
+  pushUndo(); const st={layer:'Texte',color:'#facc15',width:3};
+  entities.push({type:'circle',cx:18,cy:2,r:1,...st},
+    {type:'line',x1:18,y1:2.8,x2:18,y2:1.2,...st},
+    {type:'line',x1:17.7,y1:1.6,x2:18,y2:1.2,...st},
+    {type:'line',x1:18.3,y1:1.6,x2:18,y2:1.2,...st},
+    {type:'text',x:17.85,y:0.75,text:'N',...st});
+  autosave(); draw(); status('Flèche du Nord ajoutée.');
+};
+$('btnPrint').onclick=()=>{
+  const win=window.open('','_blank');
+  win.document.write('<title>VECTORA — Plan</title><img style="width:100%" src="'+canvas.toDataURL('image/png')+'">');
+  win.document.close(); win.focus(); setTimeout(()=>win.print(),400);
+};
+/* Ouvrir aussi les fichiers DXF (lignes, cercles, arcs, textes) */
+const _fileOnchange=$('fileInput').onchange;
+$('fileInput').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  if(!f.name.toLowerCase().endsWith('.dxf')) return _fileOnchange(e);
+  f.text().then(txt=>{
+    const lines=txt.split(/\r?\n/).map(s=>s.trim());
+    const out=[]; let cur=null;
+    const num=v=>parseFloat(v)||0;
+    for(let i=0;i+1<lines.length;i+=2){
+      const code=lines[i], val=lines[i+1];
+      if(code==='0'){
+        if(cur) out.push(cur);
+        cur=['LINE','CIRCLE','ARC','TEXT'].includes(val)?{kind:val,layer:'Murs',color:'#38bdf8',width:2}:null;
+      } else if(cur){
+        if(code==='8') cur.layer=val;
+        else if(code==='10') cur.x1=num(val); else if(code==='20') cur.y1=-num(val);
+        else if(code==='11') cur.x2=num(val); else if(code==='21') cur.y2=-num(val);
+        else if(code==='40') cur.r=num(val);
+        else if(code==='50') cur.a1=num(val)*Math.PI/180;
+        else if(code==='51') cur.a2=num(val)*Math.PI/180;
+        else if(code==='1') cur.text=val;
+      }
+    }
+    if(cur) out.push(cur);
+    pushUndo();
+    for(const o of out){
+      if(o.kind==='LINE') entities.push({type:'line',x1:o.x1,y1:o.y1,x2:o.x2,y2:o.y2,layer:o.layer,color:o.color,width:2});
+      else if(o.kind==='CIRCLE') entities.push({type:'circle',cx:o.x1,cy:o.y1,r:o.r,layer:o.layer,color:o.color,width:2});
+      else if(o.kind==='ARC') entities.push({type:'arc',cx:o.x1,cy:o.y1,r:o.r,a1:-(o.a2||0),a2:-(o.a1||0),layer:o.layer,color:o.color,width:2});
+      else if(o.kind==='TEXT'&&o.text) entities.push({type:'text',x:o.x1,y:o.y1,text:o.text,layer:o.layer,color:o.color,width:2});
+    }
+    autosave(); draw(); status('Fichier DXF ouvert : '+out.length+' éléments.');
+  });
+};
+draw();

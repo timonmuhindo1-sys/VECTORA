@@ -14,6 +14,10 @@ l'ordinateur et pour travailler même sans connexion.
 - Mesurer une distance, calculer une surface
 - Accrochage aux extrémités, mode orthogonal, calques visibles / cachés
 - Aperçu **3D** des murs
+- Ellipse, polygone, escalier, toiture, mobilier (table, lit, canapé, sanitaire)
+- Échelle, réseau (copies en rangées), ajuster, prolonger, décomposer
+- Cartouche du plan, flèche du Nord, impression / PDF
+- Ouvrir un fichier **DXF** existant
 - Calques (murs, portes et fenêtres, cotations, texte, mobilier), couleurs, épaisseur
 - Annuler / refaire, supprimer
 - Sauvegarde automatique du travail dans l'ordinateur (hors ligne)

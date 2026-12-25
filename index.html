@@ -14,7 +14,7 @@
   <button id="btnNew" title="Nouveau dessin">Nouveau</button>
   <button id="btnSave" title="Sauvegarder le travail">💾 Sauvegarder</button>
   <button id="btnOpen" title="Ouvrir un travail sauvegardé">Ouvrir</button>
-  <input type="file" id="fileInput" accept=".json,.vectora" hidden>
+  <input type="file" id="fileInput" accept=".json,.vectora,.dxf" hidden>
   <button id="btnSVG">Exporter SVG</button>
   <button id="btnDXF" class="primary">Exporter DXF</button>
 </header>
@@ -41,6 +41,24 @@
     <button data-tool="hatch" class="tool" title="Hachures dans un rectangle">▨<span>Hachures</span></button>
     <button data-tool="measure" class="tool" title="Mesurer une distance">📏<span>Mesurer</span></button>
     <button data-tool="area" class="tool" title="Surface d'un rectangle ou cercle">⬔<span>Surface</span></button>
+    <hr>
+    <button data-tool="ellipse" class="tool" title="Ellipse">⬭<span>Ellipse</span></button>
+    <button data-tool="polygon" class="tool" title="Polygone">⬠<span>Polygone</span></button>
+    <button data-tool="stairs" class="tool" title="Escalier">🪜<span>Escalier</span></button>
+    <button data-tool="roof" class="tool" title="Toiture sur un rectangle">⌂<span>Toiture</span></button>
+    <button data-tool="table" class="tool" title="Table">▦<span>Table</span></button>
+    <button data-tool="bed" class="tool" title="Lit">🛏<span>Lit</span></button>
+    <button data-tool="sofa" class="tool" title="Canapé">🛋<span>Canapé</span></button>
+    <button data-tool="wc" class="tool" title="WC / douche">🚿<span>Sanitaire</span></button>
+    <hr>
+    <button data-tool="scale" class="tool" title="Échelle (agrandir / réduire)">⤢<span>Échelle</span></button>
+    <button data-tool="array" class="tool" title="Réseau : copies en rangées">▦▦<span>Réseau</span></button>
+    <button data-tool="trim" class="tool" title="Ajuster : couper une ligne">✂<span>Ajuster</span></button>
+    <button data-tool="extend" class="tool" title="Prolonger une ligne">⇥<span>Prolonger</span></button>
+    <button data-tool="explode" class="tool" title="Décomposer en lignes">💥<span>Décomposer</span></button>
+    <button id="btnTitle" title="Cartouche du plan">▭<span>Cartouche</span></button>
+    <button id="btnNorth" title="Flèche du Nord">🧭<span>Nord</span></button>
+    <button id="btnPrint" title="Imprimer / PDF">🖨<span>Imprimer</span></button>
     <hr>
     <button id="btnUndo" title="Annuler (Ctrl+Z)">↶<span>Annuler</span></button>
     <button id="btnRedo" title="Refaire (Ctrl+Y)">↷<span>Refaire</span></button>
@@ -81,7 +99,7 @@
     Molette : zoom · Clic droit maintenu : déplacer la vue.<br>
     Le travail est sauvegardé automatiquement dans l'ordinateur, même sans connexion.</p>
     <h3>Prochaines étapes</h3>
-    <p class="note">Plus d'outils AutoCAD, logiciel installable, puis intelligence artificielle pour générer les plans, la toiture et l'aménagement de la parcelle.</p>
+    <p class="note">Logiciel installable sur l'ordinateur, puis intelligence artificielle pour générer les plans, la toiture et l'aménagement de la parcelle.</p>
   </aside>
 </main>
 <footer>
