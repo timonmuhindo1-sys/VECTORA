@@ -80,3 +80,15 @@ footer{display:flex;gap:22px;padding:7px 14px;background:#0f1b31;border-top:1px 
   #touchControls{bottom:76px}
   #commandBar{margin-bottom:64px}
 }
+
+/* ===== Corrections d'après capture Android réelle ===== */
+@media (max-width:900px){
+  #ribbon{display:none !important}
+  #toolbar:not(.open){display:none !important}
+  #panel:not(.open){display:none !important}
+  #touchControls{bottom:150px;right:8px;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:70vw}
+  #touchControls button{width:44px;height:44px;font-size:17px}
+  #mobileNav{display:flex !important}
+  body{padding-bottom:64px}
+  #statusBar{font-size:12px}
+}

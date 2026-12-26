@@ -2382,7 +2382,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='1.3.0';
+  const VERSION='1.3.1';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
