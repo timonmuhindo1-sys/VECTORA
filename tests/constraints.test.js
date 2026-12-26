@@ -31,3 +31,17 @@ const reopened=JSON.parse(saved);
 G.solveConstraints(reopened.entities,reopened.constraints);
 assert.strictEqual(reopened.entities[0].y2,reopened.entities[0].y1);
 console.log('Tests solveur de contraintes VECTORA : OK');
+e=[line('a',0,0,2,1),line('b',9,9,10,10)];
+G.solveConstraints(e,[{type:'symmetry',a:'a',b:'b',axis:5}]);
+assert.strictEqual(e[1].x1,10);
+e=[line('a',0,3,4,3),line('b',0,9,4,9)];
+G.solveConstraints(e,[{type:'alignment',a:'a',b:'b'}]);
+assert.strictEqual(e[1].y1,3);
+// Recalcul après déplacement d'une géométrie contrainte
+e=[line('a',0,0,4,0),line('b',0,2,3,3)];
+const cons=[{type:'parallel',a:'a',b:'b'}];
+G.solveConstraints(e,cons);
+e[0].y2=4;G.solveConstraints(e,cons);
+assert(Math.abs(Math.atan2(e[1].y2-e[1].y1,e[1].x2-e[1].x1)-
+  Math.atan2(4,4))<1e-9);
+console.log('Tests contraintes avancées 2.0.0 VECTORA : OK');

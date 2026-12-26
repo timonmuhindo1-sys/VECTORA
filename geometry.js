@@ -439,3 +439,21 @@
       degreesOfFreedom:Math.max(0,entities.length*4-constraints.length)};
   };
 })();
+/* Contraintes avancées 2.0.0 : symétrie, alignement, fixation */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry;if(!G)return;
+  const original=G.solveConstraints;
+  G.solveConstraints=function(entities,constraints){
+    const byId={};entities.forEach(e=>byId[e.id]=e);
+    for(const c of constraints){
+      const a=byId[c.a],b=byId[c.b];
+      if(c.type==='symmetry'&&a&&b){
+        b.x1=2*c.axis-a.x1;b.y1=a.y1;b.x2=2*c.axis-a.x2;b.y2=a.y2;
+      }
+      if(c.type==='alignment'&&a&&b){b.y1=a.y1;b.y2=a.y1;}
+      if(c.type==='fix'&&a&&c.saved)Object.assign(a,JSON.parse(JSON.stringify(c.saved)));
+    }
+    return original(entities,constraints.filter(c=>
+      !['symmetry','alignment','fix'].includes(c.type)));
+  };
+})();

@@ -2382,7 +2382,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='1.9.0';
+  const VERSION='2.0.0';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -2736,7 +2736,7 @@ draw();
   window.__vectoraConstraints=window.__vectoraConstraints||[];
   const panel=$('panel');const div=document.createElement('div');
   div.innerHTML='<h3>Contraintes</h3>'+
-    ['horizontal','vertical','parallel','perpendicular','coincident','equalLength','concentric']
+    ['horizontal','vertical','parallel','perpendicular','coincident','equalLength','concentric','symmetry','alignment','fix']
     .map(t=>'<button data-cons="'+t+'" style="width:100%;margin:3px 0">Contrainte '+t+'</button>').join('')+
     '<button data-cons="radius" style="width:100%;margin:3px 0">Rayon imposé (cercle sélectionné)</button>'+
     '<button data-cons="distance" style="width:100%;margin:3px 0">Distance imposée (ligne sélectionnée)</button>'+
@@ -2747,11 +2747,15 @@ draw();
     const btn=e.target.closest('[data-cons]');if(!btn)return;
     const type=btn.dataset.cons;
     if(type==='clear'){window.__vectoraConstraints=[];status('Contraintes supprimées.');return;}
-    const lines=entities.filter(en=>en.x1!==undefined);
+    const multi=(window.__vectoraMulti&&window.__vectoraMulti.size)
+      ?entities.filter(en=>window.__vectoraMulti.has(en.id)):[];
+    const lines=multi.length?multi:entities.filter(en=>en.x1!==undefined);
     const a=lines[lines.length-2]||lines[lines.length-1];
     const b=lines[lines.length-1];
     if(!a){status('Dessinez d\'abord une ou deux lignes.');return;}
     const c={type,a:a.id,b:b?b.id:undefined};
+    if(type==='symmetry')c.axis=(a.x1+a.x2)/2+2;
+    if(type==='fix')c.saved=JSON.parse(JSON.stringify(a));
     if(type==='radius'){
       const circle=entities.filter(en=>en.type==='circle').pop();
       if(!circle){status('Dessinez d\'abord un cercle.');return;}
@@ -2769,4 +2773,19 @@ draw();
       result.degreesOfFreedom+(result.errors.length?' — conflit détecté':' — aucune erreur');
     autosave();draw();status('Contrainte '+type+' appliquée et recalculée.');
   });
+})();
+
+
+/* Recalcul automatique des contraintes 2.0.0 */
+(function autoSolve(){
+  let lastHash='';
+  setInterval(()=>{
+    if(!window.__vectoraConstraints||!window.__vectoraConstraints.length)return;
+    const hash=JSON.stringify(entities.map(e=>[e.id,e.x1,e.y1,e.x2,e.y2,e.x,e.y,e.r]));
+    if(hash===lastHash)return;
+    lastHash=hash;
+    window.VectoraGeometry.solveConstraints(entities,window.__vectoraConstraints);
+    const after=JSON.stringify(entities.map(e=>[e.id,e.x1,e.y1,e.x2,e.y2,e.x,e.y,e.r]));
+    if(after!==hash){lastHash=after;draw();}
+  },600);
 })();
