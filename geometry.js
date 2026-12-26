@@ -340,3 +340,22 @@
       d:Math.max(boxA.y+boxA.d,boxB.y+boxB.d)-y,h:height};
   };
 })();
+/* Contraintes avancées et volumes exacts */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry;if(!G)return;
+  G.cylinderVolume=function(r,h){return Math.PI*r*r*h;};
+  G.solidVolume=function(e){
+    if(e.kind==='cylinder')return G.cylinderVolume(e.w/2,e.h);
+    if(e.kind==='sphere')return 4/3*Math.PI*Math.pow(e.w/2,3);
+    if(e.kind==='cone')return Math.PI*Math.pow(e.w/2,2)*e.h/3;
+    return G.boxVolume(e.w,e.d,e.h);
+  };
+  G.parallelLine=function(line,through){
+    const dx=line.x2-line.x1,dy=line.y2-line.y1;
+    return{x1:through.x,y1:through.y,x2:through.x+dx,y2:through.y+dy};
+  };
+  G.perpendicularLine=function(line,through){
+    const dx=line.x2-line.x1,dy=line.y2-line.y1;
+    return{x1:through.x,y1:through.y,x2:through.x-dy,y2:through.y+dx};
+  };
+})();

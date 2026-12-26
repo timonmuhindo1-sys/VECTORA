@@ -28,3 +28,10 @@ const loft=G.loftProfiles({type:'rect',x1:0,y1:0,x2:2,y2:2},
   {type:'rect',x1:4,y1:0,x2:6,y2:2},3);
 assert.strictEqual(loft.w,6);
 console.log('Tests révolution/balayage/loft VECTORA : OK');
+assert(Math.abs(G.cylinderVolume(1,1)-Math.PI)<1e-9);
+assert(Math.abs(G.solidVolume({kind:'sphere',w:2,d:2,h:2})-4.18879)<0.001);
+const par=G.parallelLine({x1:0,y1:0,x2:4,y2:0},{x:0,y:2});
+assert.strictEqual(par.y2,2);
+const perp=G.perpendicularLine({x1:0,y1:0,x2:4,y2:0},{x:1,y:0});
+assert.strictEqual(perp.x2,1);
+console.log('Tests contraintes et volumes exacts VECTORA : OK');

@@ -2382,7 +2382,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='1.6.0';
+  const VERSION='1.7.0';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -2583,6 +2583,8 @@ draw();
     '<button data-adv="vertical" style="width:100%;margin:3px 0">Contrainte verticale (sélection)</button>'+
     '<button data-adv="extrude" style="width:100%;margin:3px 0">Extruder la sélection en 3D</button>'+
     '<button data-adv="revolve" style="width:100%;margin:3px 0">Révolution 3D de la sélection</button>'+
+     '<button data-adv="sweep" style="width:100%;margin:3px 0">Balayage 3D de la polyligne sélectionnée</button>'+
+    '<button data-adv="loft" style="width:100%;margin:3px 0">Loft 3D entre les deux derniers profils</button>'+
     '<button data-adv="furnish" style="width:100%;margin:3px 0">Meubler automatiquement les pièces</button>';
   panel.appendChild(div);
   let chainMode=null,chainPoints=[];
@@ -2658,6 +2660,27 @@ draw();
       pushUndo();
       entities.push({type:'solid',...G.revolveProfile(target,h),layer:'Murs',color:'#f59e0b',width:2,id:G.newId()});
       autosave();mode3D=true;draw();status('Révolution 3D créée : hauteur '+h+' m.');
+    }
+    if(action==='sweep'){
+      if(!target||!target.points){status('Sélectionnez d\'abord une polyligne.');return;}
+      const h=parseFloat(prompt('Hauteur du balayage en mètres :','3'));
+      if(!h||h<=0)return;
+      const solid=G.sweepProfile(target.points,h);
+      if(!solid)return;
+      pushUndo();
+      entities.push({type:'solid',...solid,layer:'Murs',color:'#34d399',width:2,id:G.newId()});
+      autosave();mode3D=true;draw();status('Balayage 3D créé.');
+    }
+    if(action==='loft'){
+      const profiles=entities.filter(en=>['rect','circle'].includes(en.type));
+      if(profiles.length<2){status('Dessinez d\'abord deux profils (rectangles ou cercles).');return;}
+      const h=parseFloat(prompt('Hauteur du loft en mètres :','3'));
+      if(!h||h<=0)return;
+      const solid=G.loftProfiles(profiles[profiles.length-2],profiles[profiles.length-1],h);
+      if(!solid)return;
+      pushUndo();
+      entities.push({type:'solid',...solid,layer:'Murs',color:'#a78bfa',width:2,id:G.newId()});
+      autosave();mode3D=true;draw();status('Loft 3D créé entre les deux profils.');
     }
     if(action==='furnish'){
       const rooms=entities.filter(en=>en.type==='text'&&/m²/.test(en.text||''));
