@@ -2382,7 +2382,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='2.1.0';
+  const VERSION='3.0.0';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -2791,4 +2791,42 @@ draw();
     const after=JSON.stringify(entities.map(e=>[e.id,e.x1,e.y1,e.x2,e.y2,e.x,e.y,e.r]));
     if(after!==hash){lastHash=after;draw();}
   },600);
+})();
+
+/* ===== VECTORA 3.0 : export PNG et tableau technique ===== */
+(function v3Tools(){
+  const panel=$('panel');const div=document.createElement('div');
+  div.innerHTML='<h3>VECTORA 3.0</h3>'+
+    '<button data-v3="png" style="width:100%;margin:3px 0">Exporter le dessin en PNG</button>'+
+    '<button data-v3="table" style="width:100%;margin:3px 0">Insérer un tableau technique</button>'+
+    '<button data-v3="foundation" style="width:100%;margin:3px 0">Plan de fondation automatique</button>';
+  panel.appendChild(div);
+  div.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-v3]');if(!btn)return;
+    if(btn.dataset.v3==='png'){
+      const a=document.createElement('a');
+      a.download='vectora-dessin.png';a.href=canvas.toDataURL('image/png');a.click();
+      status('Dessin exporté en PNG.');
+    }
+    if(btn.dataset.v3==='table'){
+      pushUndo();
+      const x=1,y=1,w=6,h=2;
+      entities.push({type:'rect',x1:x,y1:y,x2:x+w,y2:y+h,layer:'Texte',color:'#e2e8f0',width:2,id:window.VectoraGeometry.newId()});
+      for(let i=1;i<3;i++)entities.push({type:'line',x1:x,y1:y+i*h/3,x2:x+w,y2:y+i*h/3,layer:'Texte',color:'#e2e8f0',width:1,id:window.VectoraGeometry.newId()});
+      for(let i=1;i<3;i++)entities.push({type:'line',x1:x+i*w/3,y1:y,x2:x+i*w/3,y2:y+h,layer:'Texte',color:'#e2e8f0',width:1,id:window.VectoraGeometry.newId()});
+      entities.push({type:'text',x:x+0.2,y:y+h-0.4,text:'Élément | Dimension | Quantité',layer:'Texte',color:'#e2e8f0',width:2,id:window.VectoraGeometry.newId()});
+      autosave();draw();status('Tableau technique inséré, modifiable comme les autres objets.');
+    }
+    if(btn.dataset.v3==='foundation'){
+      const walls=entities.filter(en=>en.type==='wall');
+      if(!walls.length){status('Dessinez d\'abord des murs ou générez un plan.');return;}
+      pushUndo();
+      for(const w of walls)
+        entities.push({type:'solid',kind:'box',x:Math.min(w.x1,w.x2)-0.3,y:Math.min(w.y1,w.y2)-0.3,z:-0.8,
+          w:Math.abs(w.x2-w.x1)+0.6,d:Math.abs(w.y2-w.y1)+0.6,h:0.8,
+          layer:'Murs',color:'#78716c',width:2,id:window.VectoraGeometry.newId()});
+      autosave();mode3D=true;draw();
+      status('Fondations créées sous '+walls.length+' mur(s).');
+    }
+  });
 })();
