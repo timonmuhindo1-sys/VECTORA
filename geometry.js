@@ -243,3 +243,11 @@
   };
   G.touchTolerance=function(scale){return Math.max(0.05,18/Math.max(1,scale));};
 })();
+/* Modules distants : décision de mise à jour */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry;if(!G)return;
+  G.shouldUpdateModule=function(installedVersion,remoteVersion){
+    if(!installedVersion)return true;
+    return G.compareVersions(remoteVersion,installedVersion)>0;
+  };
+})();

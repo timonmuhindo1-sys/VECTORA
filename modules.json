@@ -1,0 +1,12 @@
+{
+  "version": "1.1.0",
+  "modules": [
+    {
+      "id": "nouveautes",
+      "name": "Nouveautés VECTORA",
+      "version": "1.0.0",
+      "url": "https://raw.githubusercontent.com/timonmuhindo1-sys/VECTORA/main/modules/nouveautes.js",
+      "description": "Affiche les dernières nouveautés dans le panneau."
+    }
+  ]
+}

@@ -2453,3 +2453,80 @@ draw();
       ' · Y '+p.y.toFixed(2).replace('.',',')+' m';
   });
 })();
+
+/* ===== Modules distants : nouvelles fonctionnalités sans nouvelle APK =====
+   L'interface de VECTORA est du code web embarqué : les modules publiés
+   dans le dépôt GitHub de Timon peuvent être récupérés par l'application
+   installée. Seuls les modules de ce dépôt officiel sont acceptés.
+   Le code natif Android, lui, exige toujours une nouvelle APK. */
+(function remoteModules(){
+  const G=window.VectoraGeometry;
+  const MANIFEST='https://raw.githubusercontent.com/timonmuhindo1-sys/VECTORA/main/modules.json';
+  const ALLOWED='https://raw.githubusercontent.com/timonmuhindo1-sys/VECTORA/';
+  const storeKey='vectora-modules';
+  const loadStore=()=>{try{return JSON.parse(localStorage.getItem(storeKey)||'{}');}catch(e){return{};}};
+  const saveStore=s=>localStorage.setItem(storeKey,JSON.stringify(s));
+  function runModule(code){
+    try{new Function(code)();return true;}
+    catch(e){console.warn('Module distant en erreur, ignoré :',e);return false;}
+  }
+  function notify(text){
+    const banner=document.createElement('div');
+    banner.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:999;'+
+      'background:#0284c7;color:white;border-radius:12px;padding:12px 18px;font-size:15px;'+
+      'box-shadow:0 8px 24px rgba(0,0,0,.4);max-width:92vw;text-align:center';
+    banner.textContent=text;
+    document.body.appendChild(banner);
+    setTimeout(()=>banner.remove(),7000);
+  }
+  async function syncModules(manual){
+    const store=loadStore();
+    // D'abord, lancer les modules déjà en cache : fonctionne hors ligne
+    for(const id of Object.keys(store))
+      if(store[id].code&&!store[id].disabled)runModule(store[id].code);
+    if(!navigator.onLine)return;
+    try{
+      const res=await fetch(MANIFEST+'?t='+Date.now());
+      if(!res.ok)throw new Error('manifeste introuvable');
+      const manifest=await res.json();
+      let updated=0;
+      for(const mod of manifest.modules||[]){
+        if(!String(mod.url||'').startsWith(ALLOWED))continue; // sécurité : dépôt officiel seulement
+        const installed=store[mod.id];
+        if(installed&&installed.disabled)continue;
+        if(!G.shouldUpdateModule(installed&&installed.version,mod.version))continue;
+        const codeRes=await fetch(mod.url+'?t='+Date.now());
+        if(!codeRes.ok)continue;
+        const code=await codeRes.text();
+        if(runModule(code)){
+          store[mod.id]={version:mod.version,code,previous:installed||null};
+          updated++;
+        }
+      }
+      saveStore(store);
+      if(updated)notify('✨ '+updated+' nouvelle(s) fonctionnalité(s) VECTORA ajoutée(s) automatiquement.');
+      else if(manual)status('Modules à jour : aucune nouvelle fonctionnalité pour le moment.');
+    }catch(e){
+      if(manual)status('Vérification des modules impossible pour le moment.');
+    }
+  }
+  const panel=$('panel');const div=document.createElement('div');
+  div.innerHTML='<h3>Fonctionnalités à distance</h3>'+
+    '<button id="btnSyncModules" style="width:100%;margin:4px 0">Récupérer les nouveautés</button>'+
+    '<button id="btnRollbackModules" style="width:100%;margin:4px 0">Revenir à la version précédente des modules</button>'+
+    '<p class="note">Les nouveautés publiées par Timon arrivent automatiquement, '+
+    'sans réinstaller l\'application.</p>';
+  panel.appendChild(div);
+  div.querySelector('#btnSyncModules').onclick=()=>syncModules(true);
+  div.querySelector('#btnRollbackModules').onclick=()=>{
+    const store=loadStore();let count=0;
+    for(const id of Object.keys(store)){
+      if(store[id].previous){store[id]=store[id].previous;count++;}
+      else{store[id].disabled=true;count++;}
+    }
+    saveStore(store);
+    status(count?'Retour à la version précédente effectué. Redémarrez l\'application.':
+      'Aucun module distant à annuler.');
+  };
+  setTimeout(()=>syncModules(false),2500);
+})();
