@@ -1,10 +1,10 @@
 {
   "name": "vectora-cad",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "VECTORA CAD — logiciel de dessin technique 2D et 3D",
   "scripts": {
-    "test": "node tests/geometry.test.js && node tests/drawing.test.js && node tests/commands.test.js && node tests/layers-dimensions.test.js && node tests/dxf-3d.test.js && node tests/ai-boolean.test.js && node tests/beta.test.js && node tests/cross-platform.test.js && node tests/update.test.js",
+    "test": "node tests/geometry.test.js && node tests/drawing.test.js && node tests/commands.test.js && node tests/layers-dimensions.test.js && node tests/dxf-3d.test.js && node tests/ai-boolean.test.js && node tests/beta.test.js && node tests/cross-platform.test.js && node tests/update.test.js && node tests/android.test.js",
     "tauri": "tauri",
     "prepare-dist": "node scripts/prepare-dist.js"
   },

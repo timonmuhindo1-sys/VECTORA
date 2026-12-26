@@ -2382,7 +2382,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='1.0.0';
+  const VERSION='1.1.0';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -2412,4 +2412,44 @@ draw();
   div.querySelector('#btnCheckUpdate').onclick=()=>checkUpdate(true);
   // Vérification automatique discrète au démarrage, si en ligne
   if(navigator.onLine)setTimeout(()=>checkUpdate(false),4000);
+})();
+
+/* ===== Améliorations Android v1.1 : tactile, précision, édition ===== */
+(function androidImprovements(){
+  // Boutons tactiles d'édition : annuler, refaire, supprimer la sélection
+  const bar=document.getElementById('touchControls');
+  if(bar){
+    const undoBtn=document.createElement('button');
+    undoBtn.textContent='↩';undoBtn.title='Annuler';
+    undoBtn.onclick=()=>undo();
+    const redoBtn=document.createElement('button');
+    redoBtn.textContent='↪';redoBtn.title='Refaire';
+    redoBtn.onclick=()=>redo();
+    const delBtn=document.createElement('button');
+    delBtn.textContent='🗑';delBtn.title='Supprimer la sélection';
+    delBtn.onclick=()=>$('btnDelete').click();
+    bar.append(undoBtn,redoBtn,delBtn);
+  }
+  // Double toucher : zoomer sur le point touché
+  let lastTap=0;
+  canvas.addEventListener('touchend',e=>{
+    const now=Date.now();
+    if(now-lastTap<350&&e.changedTouches.length===1){
+      const t=e.changedTouches[0],r=canvas.getBoundingClientRect();
+      zoomAt(t.clientX-r.left,t.clientY-r.top,1.6);
+      status('Zoom tactile : double toucher pour zoomer, pincement pour ajuster.');
+    }
+    lastTap=now;
+  });
+  // Coordonnées toujours visibles pendant le dessin tactile
+  const coords=document.createElement('div');
+  coords.style.cssText='position:absolute;left:10px;bottom:14px;z-index:20;background:rgba(15,27,49,.92);'+
+    'border:1px solid #2b4a73;border-radius:10px;padding:6px 10px;font-size:14px;color:#7dd3fc';
+  coords.textContent='X 0,00 · Y 0,00 m';
+  $('canvasWrap').appendChild(coords);
+  canvas.addEventListener('pointermove',e=>{
+    const m=mousePos(e),p=toWorld(m.x,m.y);
+    coords.textContent='X '+p.x.toFixed(2).replace('.',',')+
+      ' · Y '+p.y.toFixed(2).replace('.',',')+' m';
+  });
 })();

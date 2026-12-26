@@ -234,3 +234,12 @@
     return 0;
   };
 })();
+/* Améliorations Android : précision tactile */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry;if(!G)return;
+  G.snapToGrid=function(value,step){
+    if(!step||step<=0)return value;
+    return Math.round(value/step)*step;
+  };
+  G.touchTolerance=function(scale){return Math.max(0.05,18/Math.max(1,scale));};
+})();
