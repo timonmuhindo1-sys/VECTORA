@@ -107,3 +107,13 @@ footer{display:flex;gap:22px;padding:7px 14px;background:#0f1b31;border-top:1px 
   #mobileNav button{font-size:15px;font-weight:600}
   #touchControls button{width:auto;min-width:52px;padding:0 10px;font-size:13px}
 }
+
+
+/* ===== Correction 1.4.2 : vrais identifiants, outils texte ===== */
+@media (max-width:900px){
+  #tools{display:flex !important;flex-direction:row;flex-wrap:wrap;overflow-y:auto;
+    max-height:132px;width:100%;background:#0f1b31;padding:6px;gap:4px}
+  #tools .tool{flex:1 1 30%;min-height:44px;font-size:14px}
+  #tools hr{display:none}
+  main{flex-direction:column}
+}

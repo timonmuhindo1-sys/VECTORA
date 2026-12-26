@@ -13,7 +13,7 @@
   <div class="subtitle">Dessin technique · CAO 2D et 3D · SVG / DXF</div>
   <div class="spacer"></div>
   <button id="btnNew" title="Nouveau dessin">Nouveau</button>
-  <button id="btnSave" title="Sauvegarder le travail">💾 Sauvegarder</button>
+  <button id="btnSave" title="Sauvegarder le travail">Sauvegarder</button>
   <button id="btnOpen" title="Ouvrir un travail sauvegardé">Ouvrir</button>
   <input type="file" id="fileInput" accept=".json,.vectora,.dxf" hidden>
   <button id="btnSVG">Exporter SVG</button>
@@ -21,87 +21,87 @@
 </header>
 <main>
   <nav id="tools">
-    <button data-tool="select" class="tool active" title="Sélectionner (V)">↖<span>Sélection</span></button>
-    <button data-tool="line" class="tool" title="Ligne (L)">╱<span>Ligne</span></button>
-    <button data-tool="rect" class="tool" title="Rectangle (R)">▭<span>Rectangle</span></button>
-    <button data-tool="circle" class="tool" title="Cercle (C)">○<span>Cercle</span></button>
-    <button data-tool="polyline" class="tool" title="Polyligne (P) — double-clic pour terminer">⌁<span>Polyligne</span></button>
-    <button data-tool="arc" class="tool" title="Arc (A)">◠<span>Arc</span></button>
-    <button data-tool="text" class="tool" title="Texte (T)">T<span>Texte</span></button>
-    <button data-tool="dimension" class="tool" title="Cotation (D)">↔<span>Cotation</span></button>
-    <button data-tool="pan" class="tool" title="Déplacer la vue (H)">✋<span>Déplacer vue</span></button>
+    <button data-tool="select" class="tool active" title="Sélectionner (V)"><span>Sélection</span></button>
+    <button data-tool="line" class="tool" title="Ligne (L)"><span>Ligne</span></button>
+    <button data-tool="rect" class="tool" title="Rectangle (R)"><span>Rectangle</span></button>
+    <button data-tool="circle" class="tool" title="Cercle (C)"><span>Cercle</span></button>
+    <button data-tool="polyline" class="tool" title="Polyligne (P) — double-clic pour terminer"><span>Polyligne</span></button>
+    <button data-tool="arc" class="tool" title="Arc (A)"><span>Arc</span></button>
+    <button data-tool="text" class="tool" title="Texte (T)"><span>Texte</span></button>
+    <button data-tool="dimension" class="tool" title="Cotation (D)"><span>Cotation</span></button>
+    <button data-tool="pan" class="tool" title="Déplacer la vue (H)"><span>Déplacer vue</span></button>
     <hr>
-    <button data-tool="wall" class="tool" title="Mur double ligne (M)">▦<span>Mur</span></button>
-    <button data-tool="door" class="tool" title="Porte">🚪<span>Porte</span></button>
-    <button data-tool="window" class="tool" title="Fenêtre">▤<span>Fenêtre</span></button>
-    <button data-tool="move" class="tool" title="Déplacer un élément">✥<span>Déplacer</span></button>
-    <button data-tool="copy" class="tool" title="Copier un élément">⧉<span>Copier</span></button>
-    <button data-tool="rotate" class="tool" title="Rotation">⟳<span>Rotation</span></button>
-    <button data-tool="mirror" class="tool" title="Miroir">⇋<span>Miroir</span></button>
-    <button data-tool="offset" class="tool" title="Décaler (parallèle)">⫽<span>Décaler</span></button>
-    <button data-tool="hatch" class="tool" title="Hachures dans un rectangle">▨<span>Hachures</span></button>
-    <button data-tool="measure" class="tool" title="Mesurer une distance">📏<span>Mesurer</span></button>
-    <button data-tool="area" class="tool" title="Surface d'un rectangle ou cercle">⬔<span>Surface</span></button>
+    <button data-tool="wall" class="tool" title="Mur double ligne (M)"><span>Mur</span></button>
+    <button data-tool="door" class="tool" title="Porte"><span>Porte</span></button>
+    <button data-tool="window" class="tool" title="Fenêtre"><span>Fenêtre</span></button>
+    <button data-tool="move" class="tool" title="Déplacer un élément"><span>Déplacer</span></button>
+    <button data-tool="copy" class="tool" title="Copier un élément"><span>Copier</span></button>
+    <button data-tool="rotate" class="tool" title="Rotation"><span>Rotation</span></button>
+    <button data-tool="mirror" class="tool" title="Miroir"><span>Miroir</span></button>
+    <button data-tool="offset" class="tool" title="Décaler (parallèle)"><span>Décaler</span></button>
+    <button data-tool="hatch" class="tool" title="Hachures dans un rectangle"><span>Hachures</span></button>
+    <button data-tool="measure" class="tool" title="Mesurer une distance"><span>Mesurer</span></button>
+    <button data-tool="area" class="tool" title="Surface d'un rectangle ou cercle"><span>Surface</span></button>
     <hr>
-    <button data-tool="ellipse" class="tool" title="Ellipse">⬭<span>Ellipse</span></button>
-    <button data-tool="polygon" class="tool" title="Polygone">⬠<span>Polygone</span></button>
-    <button data-tool="stairs" class="tool" title="Escalier">🪜<span>Escalier</span></button>
-    <button data-tool="roof" class="tool" title="Toiture sur un rectangle">⌂<span>Toiture</span></button>
-    <button data-tool="table" class="tool" title="Table">▦<span>Table</span></button>
-    <button data-tool="bed" class="tool" title="Lit">🛏<span>Lit</span></button>
-    <button data-tool="sofa" class="tool" title="Canapé">🛋<span>Canapé</span></button>
-    <button data-tool="wc" class="tool" title="WC / douche">🚿<span>Sanitaire</span></button>
+    <button data-tool="ellipse" class="tool" title="Ellipse"><span>Ellipse</span></button>
+    <button data-tool="polygon" class="tool" title="Polygone"><span>Polygone</span></button>
+    <button data-tool="stairs" class="tool" title="Escalier"><span>Escalier</span></button>
+    <button data-tool="roof" class="tool" title="Toiture sur un rectangle"><span>Toiture</span></button>
+    <button data-tool="table" class="tool" title="Table"><span>Table</span></button>
+    <button data-tool="bed" class="tool" title="Lit"><span>Lit</span></button>
+    <button data-tool="sofa" class="tool" title="Canapé"><span>Canapé</span></button>
+    <button data-tool="wc" class="tool" title="WC / douche"><span>Sanitaire</span></button>
     <hr>
-    <button data-tool="scale" class="tool" title="Échelle (agrandir / réduire)">⤢<span>Échelle</span></button>
-    <button data-tool="array" class="tool" title="Réseau : copies en rangées">▦▦<span>Réseau</span></button>
-    <button data-tool="trim" class="tool" title="Ajuster : couper une ligne">✂<span>Ajuster</span></button>
-    <button data-tool="extend" class="tool" title="Prolonger une ligne">⇥<span>Prolonger</span></button>
-    <button data-tool="explode" class="tool" title="Décomposer en lignes">💥<span>Décomposer</span></button>
-    <button id="btnTitle" title="Cartouche du plan">▭<span>Cartouche</span></button>
-    <button id="btnNorth" title="Flèche du Nord">🧭<span>Nord</span></button>
-    <button id="btnPrint" title="Imprimer / PDF">🖨<span>Imprimer</span></button>
+    <button data-tool="scale" class="tool" title="Échelle (agrandir / réduire)"><span>Échelle</span></button>
+    <button data-tool="array" class="tool" title="Réseau : copies en rangées"><span>Réseau</span></button>
+    <button data-tool="trim" class="tool" title="Ajuster : couper une ligne"><span>Ajuster</span></button>
+    <button data-tool="extend" class="tool" title="Prolonger une ligne"><span>Prolonger</span></button>
+    <button data-tool="explode" class="tool" title="Décomposer en lignes"><span>Décomposer</span></button>
+    <button id="btnTitle" title="Cartouche du plan"><span>Cartouche</span></button>
+    <button id="btnNorth" title="Flèche du Nord"><span>Nord</span></button>
+    <button id="btnPrint" title="Imprimer / PDF"><span>Imprimer</span></button>
     <hr>
-    <button data-tool="spline" class="tool" title="Spline (courbe libre)">∿<span>Spline</span></button>
-    <button data-tool="point" class="tool" title="Point">•<span>Point</span></button>
-    <button data-tool="xline" class="tool" title="Droite de construction">⟷<span>Droite</span></button>
-    <button data-tool="fill" class="tool" title="Remplissage plein">⬛<span>Remplir</span></button>
-    <button data-tool="chamfer" class="tool" title="Chanfrein sur un rectangle">⬒<span>Chanfrein</span></button>
-    <button data-tool="fillet" class="tool" title="Raccord arrondi sur un rectangle">⬔<span>Raccord</span></button>
-    <button data-tool="break" class="tool" title="Couper une ligne en deux">✄<span>Couper</span></button>
-    <button data-tool="join" class="tool" title="Joindre deux lignes">⛓<span>Joindre</span></button>
-    <button data-tool="stretch" class="tool" title="Étirer un élément">↔<span>Étirer</span></button>
-    <button data-tool="divide" class="tool" title="Diviser une ligne en points">⋯<span>Diviser</span></button>
-    <button data-tool="angdim" class="tool" title="Cotation angulaire">∠<span>Angle</span></button>
-    <button data-tool="raddim" class="tool" title="Cotation rayon / diamètre">⌀<span>Rayon</span></button>
-    <button data-tool="leader" class="tool" title="Repère avec texte">↗<span>Repère</span></button>
+    <button data-tool="spline" class="tool" title="Spline (courbe libre)"><span>Spline</span></button>
+    <button data-tool="point" class="tool" title="Point"><span>Point</span></button>
+    <button data-tool="xline" class="tool" title="Droite de construction"><span>Droite</span></button>
+    <button data-tool="fill" class="tool" title="Remplissage plein"><span>Remplir</span></button>
+    <button data-tool="chamfer" class="tool" title="Chanfrein sur un rectangle"><span>Chanfrein</span></button>
+    <button data-tool="fillet" class="tool" title="Raccord arrondi sur un rectangle"><span>Raccord</span></button>
+    <button data-tool="break" class="tool" title="Couper une ligne en deux"><span>Couper</span></button>
+    <button data-tool="join" class="tool" title="Joindre deux lignes"><span>Joindre</span></button>
+    <button data-tool="stretch" class="tool" title="Étirer un élément"><span>Étirer</span></button>
+    <button data-tool="divide" class="tool" title="Diviser une ligne en points"><span>Diviser</span></button>
+    <button data-tool="angdim" class="tool" title="Cotation angulaire"><span>Angle</span></button>
+    <button data-tool="raddim" class="tool" title="Cotation rayon / diamètre"><span>Rayon</span></button>
+    <button data-tool="leader" class="tool" title="Repère avec texte"><span>Repère</span></button>
     <hr>
-    <button data-tool="donut" class="tool" title="Anneau (DONUT)">◎<span>Anneau</span></button>
-    <button data-tool="revcloud" class="tool" title="Nuage de révision">☁<span>Nuage</span></button>
-    <button data-tool="mtext" class="tool" title="Texte multiligne">¶<span>Multitexte</span></button>
-    <button data-tool="column" class="tool" title="Colonne / poteau">▣<span>Colonne</span></button>
-    <button data-tool="socket" class="tool" title="Prise électrique">⏚<span>Prise</span></button>
-    <button data-tool="lamp" class="tool" title="Lampe / éclairage">💡<span>Lampe</span></button>
-    <button data-tool="switch" class="tool" title="Interrupteur">⏻<span>Interrupteur</span></button>
-    <button data-tool="tap" class="tool" title="Robinet / plomberie">🚰<span>Robinet</span></button>
+    <button data-tool="donut" class="tool" title="Anneau (DONUT)"><span>Anneau</span></button>
+    <button data-tool="revcloud" class="tool" title="Nuage de révision"><span>Nuage</span></button>
+    <button data-tool="mtext" class="tool" title="Texte multiligne"><span>Multitexte</span></button>
+    <button data-tool="column" class="tool" title="Colonne / poteau"><span>Colonne</span></button>
+    <button data-tool="socket" class="tool" title="Prise électrique"><span>Prise</span></button>
+    <button data-tool="lamp" class="tool" title="Lampe / éclairage"><span>Lampe</span></button>
+    <button data-tool="switch" class="tool" title="Interrupteur"><span>Interrupteur</span></button>
+    <button data-tool="tap" class="tool" title="Robinet / plomberie"><span>Robinet</span></button>
     <hr>
-    <button data-tool="lengthen" class="tool" title="Modifier la longueur">⇔<span>Longueur</span></button>
-    <button data-tool="align" class="tool" title="Aligner sur une ligne">⫯<span>Aligner</span></button>
-    <button data-tool="matchprop" class="tool" title="Copier les propriétés">🖌<span>Propriétés</span></button>
-    <button id="btnOverkill" title="Supprimer les doublons">🧹<span>Doublons</span></button>
+    <button data-tool="lengthen" class="tool" title="Modifier la longueur"><span>Longueur</span></button>
+    <button data-tool="align" class="tool" title="Aligner sur une ligne"><span>Aligner</span></button>
+    <button data-tool="matchprop" class="tool" title="Copier les propriétés"><span>Propriétés</span></button>
+    <button id="btnOverkill" title="Supprimer les doublons"><span>Doublons</span></button>
     <hr>
-    <button data-tool="box3d" class="tool" title="Boîte 3D">🧊<span>Boîte 3D</span></button>
-    <button data-tool="cylinder3d" class="tool" title="Cylindre 3D">🛢<span>Cylindre</span></button>
-    <button data-tool="sphere3d" class="tool" title="Sphère 3D">⚪<span>Sphère</span></button>
-    <button data-tool="cone3d" class="tool" title="Cône 3D">🔺<span>Cône</span></button>
-    <button data-tool="room" class="tool" title="Pièce : murs + surface">🏠<span>Pièce</span></button>
-    <button data-tool="beam" class="tool" title="Poutre">━<span>Poutre</span></button>
-    <button data-tool="slab" class="tool" title="Dalle">▬<span>Dalle</span></button>
+    <button data-tool="box3d" class="tool" title="Boîte 3D"><span>Boîte 3D</span></button>
+    <button data-tool="cylinder3d" class="tool" title="Cylindre 3D"><span>Cylindre</span></button>
+    <button data-tool="sphere3d" class="tool" title="Sphère 3D"><span>Sphère</span></button>
+    <button data-tool="cone3d" class="tool" title="Cône 3D"><span>Cône</span></button>
+    <button data-tool="room" class="tool" title="Pièce : murs + surface"><span>Pièce</span></button>
+    <button data-tool="beam" class="tool" title="Poutre"><span>Poutre</span></button>
+    <button data-tool="slab" class="tool" title="Dalle"><span>Dalle</span></button>
     <hr>
-    <button id="btnUndo" title="Annuler (Ctrl+Z)">↶<span>Annuler</span></button>
-    <button id="btnRedo" title="Refaire (Ctrl+Y)">↷<span>Refaire</span></button>
-    <button id="btnDelete" title="Supprimer la sélection (Suppr)">🗑<span>Supprimer</span></button>
-    <button id="btnZoomFit" title="Voir tout le dessin">⛶<span>Tout voir</span></button>
-    <button id="btn3D" title="Aperçu 3D des murs">🧊<span>Vue 3D</span></button>
+    <button id="btnUndo" title="Annuler (Ctrl+Z)"><span>Annuler</span></button>
+    <button id="btnRedo" title="Refaire (Ctrl+Y)"><span>Refaire</span></button>
+    <button id="btnDelete" title="Supprimer la sélection (Suppr)"><span>Supprimer</span></button>
+    <button id="btnZoomFit" title="Voir tout le dessin"><span>Tout voir</span></button>
+    <button id="btn3D" title="Aperçu 3D des murs"><span>Vue 3D</span></button>
   </nav>
   <section id="canvasWrap">
     <canvas id="canvas"></canvas>
