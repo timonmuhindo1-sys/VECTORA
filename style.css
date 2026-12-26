@@ -136,3 +136,17 @@ footer{display:flex;gap:22px;padding:7px 14px;background:#0f1b31;border-top:1px 
   #touchControls button{min-width:56px;height:38px;font-size:12px}
   #canvasWrap{min-height:46vh}
 }
+
+/* ===== Interface mobile professionnelle 2.1.0 ===== */
+@media (max-width:900px){
+  header{height:44px;padding:2px 6px}
+  header .logo{font-size:15px;letter-spacing:1px}
+  #catBar{padding:3px 4px}
+  #catBar button{min-height:36px;font-size:12px}
+  #tools{max-height:84px}
+  #tools .tool{min-height:38px;font-size:12px}
+  #canvasWrap{min-height:52vh}
+  #touchControls{bottom:170px;opacity:.92}
+  #mobileNav button{min-height:48px}
+  #commandBar input{font-size:14px}
+}

@@ -2382,7 +2382,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='2.0.0';
+  const VERSION='2.1.0';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -2707,7 +2707,7 @@ draw();
     'Architecture':['wall','door','window','room','stairs','roof','column','beam','slab','table','bed','sofa','wc','socket','lamp','switch','tap'],
     '3D':['box3d','cylinder3d','sphere3d','cone3d'],
     'Cotations':['dimension','angdim','raddim','leader','measure','area'],
-    'Tout':null
+    'Contraintes':[],'Calques':[],'Tout':null
   };
   const bar=document.createElement('div');bar.id='catBar';
   bar.innerHTML=Object.keys(cats).map((c,i)=>
@@ -2724,7 +2724,10 @@ draw();
   bar.addEventListener('click',e=>{
     const btn=e.target.closest('[data-cat]');if(!btn)return;
     bar.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
-    btn.classList.add('active');apply(btn.dataset.cat);
+    btn.classList.add('active');
+    if(btn.dataset.cat==='Contraintes'||btn.dataset.cat==='Calques'){
+      document.getElementById('panel').classList.add('open');
+    }else apply(btn.dataset.cat);
     status('Catégorie '+btn.dataset.cat+' : outils affichés ci-dessous.');
   });
   if(innerWidth<=900)apply('Dessin');
