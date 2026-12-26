@@ -117,3 +117,22 @@ footer{display:flex;gap:22px;padding:7px 14px;background:#0f1b31;border-top:1px 
   #tools hr{display:none}
   main{flex-direction:column}
 }
+
+/* ===== Interface mobile professionnelle 1.5.0 ===== */
+#catBar{display:none}
+@media (max-width:900px){
+  header{padding:4px 8px;gap:4px;overflow-x:auto;flex-wrap:nowrap}
+  header .logo{font-size:17px}
+  header .subtitle{display:none}
+  header button{padding:6px 8px;font-size:12px;white-space:nowrap}
+  #menus,#ribbon{display:none !important}
+  #catBar{display:flex;gap:4px;padding:4px 6px;background:#0b1220;overflow-x:auto}
+  #catBar button{flex:1;min-height:40px;border-radius:10px;font-size:13px;font-weight:600;
+    background:#16263f;border:1px solid #2b4a73;color:#e2e8f0;white-space:nowrap;padding:0 10px}
+  #catBar button.active{background:#0284c7}
+  #tools{max-height:96px}
+  #tools .tool{flex:1 1 23%;min-height:40px;font-size:13px;padding:4px}
+  #touchControls{flex-direction:column;bottom:150px;right:6px;max-width:64px}
+  #touchControls button{min-width:56px;height:38px;font-size:12px}
+  #canvasWrap{min-height:46vh}
+}

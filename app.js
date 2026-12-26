@@ -2382,7 +2382,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='1.4.2';
+  const VERSION='1.5.0';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -2665,4 +2665,35 @@ draw();
       autosave();draw();status(count+' meuble(s) placé(s) automatiquement dans les pièces.');
     }
   });
+})();
+
+/* ===== Catégories d'outils mobile 1.5.0 ===== */
+(function toolCategories(){
+  const cats={
+    'Dessin':['select','line','rect','circle','polyline','arc','ellipse','polygon','spline','point','xline','text','mtext','donut','revcloud','fill','hatch'],
+    'Modification':['move','copy','rotate','mirror','offset','trim','extend','chamfer','fillet','break','join','stretch','scale','array','explode','divide','align','matchprop','lengthen'],
+    'Architecture':['wall','door','window','room','stairs','roof','column','beam','slab','table','bed','sofa','wc','socket','lamp','switch','tap'],
+    '3D':['box3d','cylinder3d','sphere3d','cone3d'],
+    'Cotations':['dimension','angdim','raddim','leader','measure','area'],
+    'Tout':null
+  };
+  const bar=document.createElement('div');bar.id='catBar';
+  bar.innerHTML=Object.keys(cats).map((c,i)=>
+    '<button data-cat="'+c+'"'+(i===0?' class="active"':'')+'>'+c+'</button>').join('');
+  const tools=document.getElementById('tools');
+  tools.parentNode.insertBefore(bar,tools);
+  function apply(cat){
+    const list=cats[cat];
+    tools.querySelectorAll('.tool').forEach(btn=>{
+      const t=btn.dataset.tool;
+      btn.style.display=(!list||list.includes(t))?'':'none';
+    });
+  }
+  bar.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-cat]');if(!btn)return;
+    bar.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');apply(btn.dataset.cat);
+    status('Catégorie '+btn.dataset.cat+' : outils affichés ci-dessous.');
+  });
+  if(innerWidth<=900)apply('Dessin');
 })();
