@@ -40,7 +40,7 @@ V testée visuellement, État complet/limité.
 | APK signée Play Store | oui | non | non | non | non | non | absent |
 
 ## Tests réellement exécutés le 2026-12-26
-12 suites automatiques, toutes réussies : géométrie, dessin,
+13 suites automatiques, toutes réussies : géométrie, dessin,
 commandes/POLAR, calques/cotations/blocs, DXF/3D, booléens/IA,
 bêta/performance 5000 objets, croisé Android-Windows, mise à jour,
 Android tactile, modules distants, développement avancé.
@@ -62,3 +62,11 @@ Timon font foi pour le visuel Android.
 4. Synchronisation cloud, signature Play Store, Windows plus tard.
 
 Version finale de cet audit : 1.4.0.
+
+## Vérification finale avant compilation
+Tests fonctionnels ajoutés : créer, modifier, sélectionner, supprimer,
+exporter DXF, réimporter, sauvegarder et rouvrir, cotations en chaîne,
+hachures, extrusion avec volume vérifié. Workflow Android vérifié dans
+le dépôt : déclenchement manuel, checkout du code de la branche main,
+compilation Tauri Android, artifact VECTORA-CAD-Android-APK. Le workflow
+compile donc le dernier commit de main au moment du lancement.

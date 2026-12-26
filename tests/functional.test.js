@@ -1,0 +1,26 @@
+'use strict';
+const assert=require('assert');const G=require('../geometry.js');
+// Créer, modifier, sélectionner, supprimer, exporter : cycle réel sur les données
+let entities=[];
+const line={type:'line',x1:0,y1:0,x2:4,y2:0,layer:'Murs',id:'a'};
+const circle={type:'circle',x:5,y:5,r:2,layer:'Murs',id:'b'};
+entities.push(line,circle);
+assert.strictEqual(entities.length,2);
+Object.assign(line,G.applyConstraint({x1:0,y1:0,x2:4,y2:2},'horizontal'));
+assert.strictEqual(line.y2,0);
+const selected=entities.find(e=>e.id==='b');assert.strictEqual(selected.r,2);
+entities=entities.filter(e=>e.id!=='a');assert.strictEqual(entities.length,1);
+const dxf=G.toDXF(entities);
+assert(dxf.includes('CIRCLE'));
+const back=G.parseDXF(dxf);
+assert(back.length>=1);
+const saved=JSON.stringify({version:2,entities});
+const reopened=JSON.parse(saved);
+assert.strictEqual(reopened.entities[0].id,'b');
+const dims=G.chainDimensions([{x:0,y:0},{x:3,y:0},{x:7,y:0}],'continue');
+assert.deepStrictEqual(dims.map(d=>d.value),[3,4]);
+const hatch=G.hatchSegments([{x:0,y:0},{x:4,y:0},{x:4,y:4},{x:0,y:4}],1);
+assert(hatch.length>=3);
+const solid=G.extrudeProfile({type:'rect',x1:0,y1:0,x2:4,y2:3},2.5);
+assert.strictEqual(G.boxVolume(solid.w,solid.d,solid.h),30);
+console.log('Tests fonctionnels VECTORA : OK');
