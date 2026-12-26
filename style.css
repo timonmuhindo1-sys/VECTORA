@@ -92,3 +92,18 @@ footer{display:flex;gap:22px;padding:7px 14px;background:#0f1b31;border-top:1px 
   body{padding-bottom:64px}
   #statusBar{font-size:12px}
 }
+
+
+/* ===== Correction 1.4.1 : outils toujours visibles sur mobile ===== */
+@media (max-width:900px){
+  #ribbon{display:flex !important;overflow-x:auto;padding:4px}
+  #toolbar{display:flex !important;position:static;max-height:120px;overflow-y:auto;
+    flex-wrap:wrap;background:#0f1b31}
+  #toolbar:not(.open){display:flex !important}
+  #panel{display:none}
+  #panel.open{display:block;position:absolute;right:0;top:0;bottom:64px;left:auto;
+    width:78vw;max-width:340px;z-index:60;background:rgba(11,18,32,.98);
+    border-left:1px solid #2b4a73;overflow-y:auto}
+  #mobileNav button{font-size:15px;font-weight:600}
+  #touchControls button{width:auto;min-width:52px;padding:0 10px;font-size:13px}
+}

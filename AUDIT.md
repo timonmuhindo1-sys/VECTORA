@@ -70,3 +70,14 @@ hachures, extrusion avec volume vérifié. Workflow Android vérifié dans
 le dépôt : déclenchement manuel, checkout du code de la branche main,
 compilation Tauri Android, artifact VECTORA-CAD-Android-APK. Le workflow
 compile donc le dernier commit de main au moment du lancement.
+
+## Correction 1.4.1 — carrés et outils invisibles sur Android
+Cause identifiée : les icônes emoji (outils, architecture, paramètres,
+corbeille, main) s'affichent en carrés dans la WebView Android qui n'a
+pas la police emoji ; en plus, la refonte mobile masquait le ruban et
+la barre d'outils, donc les outils CAD n'étaient plus visibles.
+Corrections : toutes les icônes emoji remplacées par du texte clair
+(Outils, Archi, Plus, Dessiner, Annuler, Refaire, Suppr., Main, Tout) ;
+ruban et barre d'outils toujours visibles et défilants sur téléphone ;
+panneau propriétés/calques en tiroir à droite ouvert par « Plus ».
+Aucune compilation lancée avant validation visuelle par Timon.

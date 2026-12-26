@@ -2354,8 +2354,8 @@ draw();
   const bar=document.createElement('div');bar.id='touchControls';
   bar.innerHTML='<button id="tcZoomIn" title="Zoomer">+</button>'+
     '<button id="tcZoomOut" title="Dézoomer">−</button>'+
-    '<button id="tcPan" title="Déplacer la vue">✋</button>'+
-    '<button id="tcFit" title="Tout voir">⛶</button>';
+    '<button id="tcPan" title="Déplacer la vue">Main</button>'+
+    '<button id="tcFit" title="Tout voir">Tout</button>';
   wrap.appendChild(bar);
   const zoomBy=f=>{const c=canvas.getBoundingClientRect();
     zoomAt(c.width/2,c.height/2,f);};
@@ -2382,7 +2382,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='1.4.0';
+  const VERSION='1.4.1';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -2420,13 +2420,13 @@ draw();
   const bar=document.getElementById('touchControls');
   if(bar){
     const undoBtn=document.createElement('button');
-    undoBtn.textContent='↩';undoBtn.title='Annuler';
+    undoBtn.textContent='Annuler';undoBtn.title='Annuler';
     undoBtn.onclick=()=>undo();
     const redoBtn=document.createElement('button');
-    redoBtn.textContent='↪';redoBtn.title='Refaire';
+    redoBtn.textContent='Refaire';redoBtn.title='Refaire';
     redoBtn.onclick=()=>redo();
     const delBtn=document.createElement('button');
-    delBtn.textContent='🗑';delBtn.title='Supprimer la sélection';
+    delBtn.textContent='Suppr.';delBtn.title='Supprimer la sélection';
     delBtn.onclick=()=>$('btnDelete').click();
     bar.append(undoBtn,redoBtn,delBtn);
   }
@@ -2504,7 +2504,7 @@ draw();
         }
       }
       saveStore(store);
-      if(updated)notify('✨ '+updated+' nouvelle(s) fonctionnalité(s) VECTORA ajoutée(s) automatiquement.');
+      if(updated)notify('Nouveauté : '+updated+' nouvelle(s) fonctionnalité(s) VECTORA ajoutée(s) automatiquement.');
       else if(manual)status('Modules à jour : aucune nouvelle fonctionnalité pour le moment.');
     }catch(e){
       if(manual)status('Vérification des modules impossible pour le moment.');
@@ -2535,10 +2535,10 @@ draw();
 (function mobileRedesign(){
   const nav=document.createElement('nav');nav.id='mobileNav';
   nav.innerHTML=
-    '<button data-menu="tools">✏️<br>Outils</button>'+
-    '<button data-menu="archi">🏠<br>Archi</button>'+
-    '<button data-menu="panel">⚙️<br>Plus</button>'+
-    '<button data-menu="draw">🎨<br>Dessiner</button>';
+    '<button data-menu="tools">Outils</button>'+
+    '<button data-menu="archi">Archi</button>'+
+    '<button data-menu="panel">Plus</button>'+
+    '<button data-menu="draw">Dessiner</button>';
   document.body.appendChild(nav);
   const toolbar=document.getElementById('toolbar');
   const panel=document.getElementById('panel');
