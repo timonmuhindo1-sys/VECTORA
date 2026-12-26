@@ -2382,7 +2382,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='1.8.0';
+  const VERSION='1.9.0';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -2728,4 +2728,45 @@ draw();
     status('Catégorie '+btn.dataset.cat+' : outils affichés ci-dessous.');
   });
   if(innerWidth<=900)apply('Dessin');
+})();
+
+/* ===== Contraintes géométriques 1.9.0 ===== */
+(function constraintUI(){
+  const G=window.VectoraGeometry;
+  window.__vectoraConstraints=window.__vectoraConstraints||[];
+  const panel=$('panel');const div=document.createElement('div');
+  div.innerHTML='<h3>Contraintes</h3>'+
+    ['horizontal','vertical','parallel','perpendicular','coincident','equalLength','concentric']
+    .map(t=>'<button data-cons="'+t+'" style="width:100%;margin:3px 0">Contrainte '+t+'</button>').join('')+
+    '<button data-cons="radius" style="width:100%;margin:3px 0">Rayon imposé (cercle sélectionné)</button>'+
+    '<button data-cons="distance" style="width:100%;margin:3px 0">Distance imposée (ligne sélectionnée)</button>'+
+    '<button data-cons="clear" style="width:100%;margin:3px 0">Supprimer les contraintes</button>'+
+    '<p class="note" id="consInfo">Aucune contrainte.</p>';
+  panel.appendChild(div);
+  div.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-cons]');if(!btn)return;
+    const type=btn.dataset.cons;
+    if(type==='clear'){window.__vectoraConstraints=[];status('Contraintes supprimées.');return;}
+    const lines=entities.filter(en=>en.x1!==undefined);
+    const a=lines[lines.length-2]||lines[lines.length-1];
+    const b=lines[lines.length-1];
+    if(!a){status('Dessinez d\'abord une ou deux lignes.');return;}
+    const c={type,a:a.id,b:b?b.id:undefined};
+    if(type==='radius'){
+      const circle=entities.filter(en=>en.type==='circle').pop();
+      if(!circle){status('Dessinez d\'abord un cercle.');return;}
+      c.a=circle.id;c.value=parseFloat(prompt('Rayon imposé en mètres :','2'));
+      if(!c.value)return;
+    }
+    if(type==='distance'){
+      c.value=parseFloat(prompt('Distance imposée en mètres :','5'));
+      if(!c.value)return;
+    }
+    pushUndo();window.__vectoraConstraints.push(c);
+    const result=G.solveConstraints(entities,window.__vectoraConstraints);
+    document.getElementById('consInfo').textContent=
+      window.__vectoraConstraints.length+' contrainte(s), degrés de liberté restants : '+
+      result.degreesOfFreedom+(result.errors.length?' — conflit détecté':' — aucune erreur');
+    autosave();draw();status('Contrainte '+type+' appliquée et recalculée.');
+  });
 })();

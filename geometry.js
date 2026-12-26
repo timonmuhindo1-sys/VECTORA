@@ -378,3 +378,64 @@
     return[{x:xm-h*dy/d,y:ym+h*dx/d},{x:xm+h*dy/d,y:ym-h*dx/d}];
   };
 })();
+/* Solveur de contraintes géométriques VECTORA 1.9.0 */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry;if(!G)return;
+  function angleOf(l){return Math.atan2(l.y2-l.y1,l.x2-l.x1);}
+  function setAngle(l,ang){
+    const len=Math.hypot(l.x2-l.x1,l.y2-l.y1);
+    l.x2=l.x1+len*Math.cos(ang);l.y2=l.y1+len*Math.sin(ang);
+  }
+  G.solveConstraints=function(entities,constraints){
+    const byId={};entities.forEach(e=>byId[e.id]=e);
+    const errors=[];
+    for(let iter=0;iter<50;iter++){
+      for(const c of constraints){
+        const a=byId[c.a],b=byId[c.b];
+        if(c.type==='horizontal'&&a)a.y2=a.y1;
+        if(c.type==='vertical'&&a)a.x2=a.x1;
+        if(c.type==='parallel'&&a&&b)setAngle(b,angleOf(a));
+        if(c.type==='perpendicular'&&a&&b)setAngle(b,angleOf(a)+Math.PI/2);
+        if(c.type==='coincident'&&a&&b){b.x1=a.x2;b.y1=a.y2;}
+        if(c.type==='equalLength'&&a&&b){
+          const len=Math.hypot(a.x2-a.x1,a.y2-a.y1);setAngle(b,angleOf(b));
+          const bl=Math.hypot(b.x2-b.x1,b.y2-b.y1)||1;
+          b.x2=b.x1+(b.x2-b.x1)/bl*len;b.y2=b.y1+(b.y2-b.y1)/bl*len;
+        }
+        if(c.type==='radius'&&a)a.r=c.value;
+        if(c.type==='diameter'&&a)a.r=c.value/2;
+        if(c.type==='equalRadius'&&a&&b)b.r=a.r;
+        if(c.type==='concentric'&&a&&b){b.x=a.x;b.y=a.y;}
+        if(c.type==='distance'&&a){
+          const dx=a.x2-a.x1,dy=a.y2-a.y1,len=Math.hypot(dx,dy)||1;
+          a.x2=a.x1+dx/len*c.value;a.y2=a.y1+dy/len*c.value;
+        }
+        if(c.type==='angle'&&a)setAngle(a,c.value*Math.PI/180);
+        if(c.type==='tangent'&&a&&b){
+          const pts=G.tangentPoints(b,{x:a.x1,y:a.y1});
+          if(pts.length){a.x2=pts[0].x;a.y2=pts[0].y;}
+        }
+      }
+    }
+    for(const c of constraints){
+      const a=byId[c.a],b=byId[c.b];let err=0;
+      if(c.type==='horizontal'&&a)err=Math.abs(a.y2-a.y1);
+      if(c.type==='vertical'&&a)err=Math.abs(a.x2-a.x1);
+      if(c.type==='parallel'&&a&&b)
+        err=Math.abs(Math.sin(angleOf(b)-angleOf(a)));
+      if(c.type==='perpendicular'&&a&&b)
+        err=Math.abs(Math.cos(angleOf(b)-angleOf(a)));
+      if(c.type==='radius'&&a)err=Math.abs(a.r-c.value);
+      if(c.type==='distance'&&a)
+        err=Math.abs(Math.hypot(a.x2-a.x1,a.y2-a.y1)-c.value);
+      if(err>1e-6)errors.push({constraint:c.type,error:err});
+    }
+    const seen=new Set(),redundant=[];
+    for(const c of constraints){
+      const key=c.type+'|'+c.a+'|'+(c.b||'');
+      if(seen.has(key))redundant.push(c.type);seen.add(key);
+    }
+    return{entities,errors,redundant,
+      degreesOfFreedom:Math.max(0,entities.length*4-constraints.length)};
+  };
+})();
