@@ -457,3 +457,27 @@
       !['symmetry','alignment','fix'].includes(c.type)));
   };
 })();
+/* Cotations avancées et blocs dynamiques 3.1.0 */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry;if(!G)return;
+  G.formatDimension=function(value,unit,precision,tolerance){
+    const v=unit==='imperial'?value*39.3701:value;
+    const suffix=unit==='imperial'?' po':' m';
+    let text=v.toFixed(precision===undefined?2:precision)+suffix;
+    if(tolerance)text+=' ±'+tolerance;
+    return text;
+  };
+  G.dynamicBlockInstance=function(definition,params){
+    const sx=(params.width||1),sy=(params.height||1),rot=(params.rotation||0)*Math.PI/180;
+    return definition.map(e=>{
+      const out={...e};
+      if(e.x1!==undefined){
+        out.x1=params.x+(e.x1*Math.cos(rot)-e.y1*Math.sin(rot))*sx;
+        out.y1=params.y+(e.x1*Math.sin(rot)+e.y1*Math.cos(rot))*sy;
+        out.x2=params.x+(e.x2*Math.cos(rot)-e.y2*Math.sin(rot))*sx;
+        out.y2=params.y+(e.x2*Math.sin(rot)+e.y2*Math.cos(rot))*sy;
+      }
+      return out;
+    });
+  };
+})();

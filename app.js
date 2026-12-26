@@ -2382,7 +2382,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='3.0.0';
+  const VERSION='3.1.0';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -2827,6 +2827,57 @@ draw();
           layer:'Murs',color:'#78716c',width:2,id:window.VectoraGeometry.newId()});
       autosave();mode3D=true;draw();
       status('Fondations créées sous '+walls.length+' mur(s).');
+    }
+  });
+})();
+
+/* ===== Cotations avancées et blocs dynamiques 3.1.0 ===== */
+(function v31Tools(){
+  const G=window.VectoraGeometry;
+  const panel=$('panel');const div=document.createElement('div');
+  div.innerHTML='<h3>Cotations et blocs dynamiques</h3>'+
+    '<button data-v31="tolerance" style="width:100%;margin:3px 0">Cotation avec tolérance</button>'+
+    '<button data-v31="imperial" style="width:100%;margin:3px 0">Afficher les mesures en pouces</button>'+
+    '<button data-v31="dynblock" style="width:100%;margin:3px 0">Insérer un bloc dynamique paramétrique</button>';
+  panel.appendChild(div);
+  div.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-v31]');if(!btn)return;
+    if(btn.dataset.v31==='tolerance'){
+      const lines=entities.filter(en=>en.x1!==undefined);
+      const l=lines[lines.length-1];
+      if(!l){status('Dessinez d\'abord une ligne.');return;}
+      const tol=prompt('Tolérance, par exemple 0.01 :','0.01');if(!tol)return;
+      const len=Math.hypot(l.x2-l.x1,l.y2-l.y1);
+      pushUndo();
+      entities.push({type:'text',x:(l.x1+l.x2)/2,y:(l.y1+l.y2)/2+0.4,
+        text:G.formatDimension(len,'metric',2,tol),
+        layer:'Cotations',color:'#facc15',width:2,id:G.newId()});
+      autosave();draw();status('Cotation avec tolérance ajoutée.');
+    }
+    if(btn.dataset.v31==='imperial'){
+      const lines=entities.filter(en=>en.x1!==undefined);
+      const l=lines[lines.length-1];
+      if(!l){status('Dessinez d\'abord une ligne.');return;}
+      const len=Math.hypot(l.x2-l.x1,l.y2-l.y1);
+      status('Mesure : '+G.formatDimension(len,'metric',2)+' = '+
+        G.formatDimension(len,'imperial',1));
+    }
+    if(btn.dataset.v31==='dynblock'){
+      const w=parseFloat(prompt('Largeur du bloc dynamique en mètres :','3'));
+      const h=parseFloat(prompt('Hauteur du bloc dynamique en mètres :','2'));
+      const rot=parseFloat(prompt('Rotation en degrés :','0'));
+      if(!w||!h)return;
+      const definition=[
+        {type:'line',x1:0,y1:0,x2:1,y2:0,layer:'Mobilier',color:'#38bdf8',width:2},
+        {type:'line',x1:1,y1:0,x2:1,y2:1,layer:'Mobilier',color:'#38bdf8',width:2},
+        {type:'line',x1:1,y1:1,x2:0,y2:1,layer:'Mobilier',color:'#38bdf8',width:2},
+        {type:'line',x1:0,y1:1,x2:0,y2:0,layer:'Mobilier',color:'#38bdf8',width:2}];
+      pushUndo();
+      for(const en of G.dynamicBlockInstance(definition,
+          {x:2,y:2,width:w,height:h,rotation:rot||0}))
+        entities.push({...en,id:G.newId()});
+      autosave();draw();
+      status('Bloc dynamique inséré : '+w+' x '+h+' m, rotation '+(rot||0)+' degrés.');
     }
   });
 })();

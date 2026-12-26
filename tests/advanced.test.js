@@ -41,3 +41,13 @@ const tan=G.tangentPoints({x:0,y:0,r:1},{x:2,y:0});
 assert.strictEqual(tan.length,2);
 assert(Math.abs(Math.hypot(tan[0].x,tan[0].y)-1)<1e-9);
 console.log('Tests précision avancée VECTORA : OK');
+assert.strictEqual(G.formatDimension(2,'metric',2),'2.00 m');
+assert(G.formatDimension(1,'imperial',1).includes('39.4'));
+assert(G.formatDimension(2,'metric',2,'0.01').includes('±0.01'));
+const dyn=G.dynamicBlockInstance([{type:'line',x1:0,y1:0,x2:2,y2:0}],
+  {x:10,y:5,width:2,height:1,rotation:0});
+assert.strictEqual(dyn[0].x2,14);
+const dynRot=G.dynamicBlockInstance([{type:'line',x1:0,y1:0,x2:2,y2:0}],
+  {x:0,y:0,width:1,height:1,rotation:90});
+assert(Math.abs(dynRot[0].y2-2)<1e-9);
+console.log('Tests cotations et blocs dynamiques 3.1.0 VECTORA : OK');
