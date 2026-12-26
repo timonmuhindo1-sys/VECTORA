@@ -222,3 +222,15 @@
     return{valid:errors.length===0,errors};
   };
 })();
+/* Mise à jour à distance : comparaison de versions */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry;if(!G)return;
+  G.compareVersions=function(a,b){
+    const pa=String(a).replace(/^v/,'').split('.').map(n=>parseInt(n)||0);
+    const pb=String(b).replace(/^v/,'').split('.').map(n=>parseInt(n)||0);
+    for(let i=0;i<Math.max(pa.length,pb.length);i++){
+      const d=(pa[i]||0)-(pb[i]||0);if(d)return d>0?1:-1;
+    }
+    return 0;
+  };
+})();

@@ -2379,3 +2379,37 @@ draw();
   },{passive:false});
   canvas.addEventListener('touchend',()=>pinchDist=0);
 })();
+
+/* ===== Mise à jour à distance : vérification GitHub Releases ===== */
+(function updateChecker(){
+  const VERSION='1.0.0';
+  const G=window.VectoraGeometry;
+  async function checkUpdate(manual){
+    try{
+      const res=await fetch('https://api.github.com/repos/timonmuhindo1-sys/VECTORA/releases/latest');
+      if(!res.ok)throw new Error('pas de version publiée');
+      const rel=await res.json();
+      const latest=String(rel.tag_name||'').replace(/^v/,'');
+      if(latest&&G.compareVersions(latest,VERSION)>0){
+        const asset=(rel.assets||[]).find(a=>/\.apk$/i.test(a.name))||
+                    (rel.assets||[]).find(a=>/\.(exe|msi)$/i.test(a.name));
+        const url=asset?asset.browser_download_url:rel.html_url;
+        if(confirm('Nouvelle version VECTORA CAD '+latest+' disponible.\n'+
+                   'Voulez-vous la télécharger et l\'installer maintenant ?'))
+          window.open(url,'_blank');
+      }else if(manual){
+        status('VECTORA CAD '+VERSION+' : vous avez la dernière version.');
+      }
+    }catch(e){
+      if(manual)status('Vérification impossible pour le moment (connexion ou aucune version publiée).');
+    }
+  }
+  const panel=$('panel');const div=document.createElement('div');
+  div.innerHTML='<h3>Version et mise à jour</h3>'+
+    '<p class="note">VECTORA CAD version '+VERSION+'</p>'+
+    '<button id="btnCheckUpdate" style="width:100%;margin:4px 0">Vérifier les mises à jour</button>';
+  panel.appendChild(div);
+  div.querySelector('#btnCheckUpdate').onclick=()=>checkUpdate(true);
+  // Vérification automatique discrète au démarrage, si en ligne
+  if(navigator.onLine)setTimeout(()=>checkUpdate(false),4000);
+})();
