@@ -2382,7 +2382,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='1.5.0';
+  const VERSION='1.6.0';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -2582,6 +2582,7 @@ draw();
     '<button data-adv="horizontal" style="width:100%;margin:3px 0">Contrainte horizontale (sélection)</button>'+
     '<button data-adv="vertical" style="width:100%;margin:3px 0">Contrainte verticale (sélection)</button>'+
     '<button data-adv="extrude" style="width:100%;margin:3px 0">Extruder la sélection en 3D</button>'+
+    '<button data-adv="revolve" style="width:100%;margin:3px 0">Révolution 3D de la sélection</button>'+
     '<button data-adv="furnish" style="width:100%;margin:3px 0">Meubler automatiquement les pièces</button>';
   panel.appendChild(div);
   let chainMode=null,chainPoints=[];
@@ -2649,6 +2650,14 @@ draw();
       entities.push({type:'solid',...solid,layer:'Murs',color:'#38bdf8',width:2,id:G.newId()});
       autosave();mode3D=true;draw();
       status('Extrusion 3D créée : hauteur '+h+' m.');
+    }
+    if(action==='revolve'){
+      if(!target){status('Sélectionnez d\'abord un cercle ou un rectangle.');return;}
+      const h=parseFloat(prompt('Hauteur de révolution en mètres :','3'));
+      if(!h||h<=0)return;
+      pushUndo();
+      entities.push({type:'solid',...G.revolveProfile(target,h),layer:'Murs',color:'#f59e0b',width:2,id:G.newId()});
+      autosave();mode3D=true;draw();status('Révolution 3D créée : hauteur '+h+' m.');
     }
     if(action==='furnish'){
       const rooms=entities.filter(en=>en.type==='text'&&/m²/.test(en.text||''));

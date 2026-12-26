@@ -1,6 +1,6 @@
 {
   "name": "vectora-cad",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "VECTORA CAD — logiciel de dessin technique 2D et 3D",
   "scripts": {

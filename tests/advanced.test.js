@@ -20,3 +20,11 @@ const a=G.solidBounds({x:0,y:0,z:0,w:4,d:4,h:3});
 const b=G.solidBounds({x:2,y:0,z:0,w:4,d:4,h:3,kind:'cylinder'});
 assert(G.boxIntersect(a,b));
 console.log('Tests développement avancé VECTORA : OK');
+const rev=G.revolveProfile({type:'circle',x:5,y:5,r:2},4);
+assert.strictEqual(rev.kind,'cylinder');assert.strictEqual(rev.h,4);
+const sweep=G.sweepProfile([{x:0,y:0},{x:6,y:2}],3);
+assert.strictEqual(sweep.w,6);
+const loft=G.loftProfiles({type:'rect',x1:0,y1:0,x2:2,y2:2},
+  {type:'rect',x1:4,y1:0,x2:6,y2:2},3);
+assert.strictEqual(loft.w,6);
+console.log('Tests révolution/balayage/loft VECTORA : OK');

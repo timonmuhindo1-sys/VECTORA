@@ -317,3 +317,26 @@
     return null;
   };
 })();
+/* Modélisation avancée : révolution, balayage, loft */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry;if(!G)return;
+  G.revolveProfile=function(entity,height){
+    const r=entity.r||Math.abs((entity.x2||0)-(entity.x1||0))/2||1;
+    return{kind:'cylinder',x:(entity.x||entity.x1||0)-r,y:(entity.y||entity.y1||0)-r,
+      z:0,w:r*2,d:r*2,h:height};
+  };
+  G.sweepProfile=function(points,height){
+    if(!points||points.length<2)return null;
+    const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+    return{kind:'box',x:Math.min(...xs),y:Math.min(...ys),z:0,
+      w:Math.max(...xs)-Math.min(...xs),d:Math.max(...ys)-Math.min(...ys),h:height};
+  };
+  G.loftProfiles=function(a,b,height){
+    const boxA=G.extrudeProfile(a,height),boxB=G.extrudeProfile(b,height);
+    if(!boxA||!boxB)return null;
+    const x=Math.min(boxA.x,boxB.x),y=Math.min(boxA.y,boxB.y);
+    return{kind:'box',x,y,z:0,
+      w:Math.max(boxA.x+boxA.w,boxB.x+boxB.w)-x,
+      d:Math.max(boxA.y+boxA.d,boxB.y+boxB.d)-y,h:height};
+  };
+})();
