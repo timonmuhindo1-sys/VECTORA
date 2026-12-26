@@ -251,3 +251,69 @@
     return G.compareVersions(remoteVersion,installedVersion)>0;
   };
 })();
+/* Développement avancé : cotations en chaîne, hachures, contraintes, extrusion */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry;if(!G)return;
+  G.chainDimensions=function(points,mode){
+    const dims=[];
+    if(mode==='continue'){
+      for(let i=0;i<points.length-1;i++)
+        dims.push({x1:points[i].x,y1:points[i].y,x2:points[i+1].x,y2:points[i+1].y,
+          value:Math.hypot(points[i+1].x-points[i].x,points[i+1].y-points[i].y)});
+    }else if(mode==='baseline'){
+      for(let i=1;i<points.length;i++)
+        dims.push({x1:points[0].x,y1:points[0].y,x2:points[i].x,y2:points[i].y,
+          value:Math.hypot(points[i].x-points[0].x,points[i].y-points[0].y)});
+    }else if(mode==='ordinate'){
+      for(const p of points)dims.push({x1:p.x,y1:p.y,x2:p.x,y2:p.y,value:p.x,ordinateY:p.y});
+    }
+    return dims;
+  };
+  G.hatchSegments=function(points,spacing,angleDeg){
+    const segs=[];if(points.length<3)return segs;
+    const xs=points.map(p=>p.x),ys=points.map(p=>p.y);
+    const minY=Math.min(...ys),maxY=Math.max(...ys);
+    const step=spacing||0.5;
+    for(let y=minY+step/2;y<maxY;y+=step){
+      const hits=[];
+      for(let i=0;i<points.length;i++){
+        const a=points[i],b=points[(i+1)%points.length];
+        if((a.y<=y&&b.y>y)||(b.y<=y&&a.y>y)){
+          const t=(y-a.y)/(b.y-a.y);hits.push(a.x+t*(b.x-a.x));
+        }
+      }
+      hits.sort((a,b)=>a-b);
+      for(let i=0;i+1<hits.length;i+=2)
+        segs.push({x1:hits[i],y1:y,x2:hits[i+1],y2:y});
+    }
+    return segs;
+  };
+  G.applyConstraint=function(line,kind){
+    const out={...line};
+    if(kind==='horizontal')out.y2=out.y1;
+    if(kind==='vertical')out.x2=out.x1;
+    if(kind==='length'){
+      const len=Math.hypot(line.x2-line.x1,line.y2-line.y1);
+      // longueur conservée, angle ramené au multiple de 45 degrés
+      const ang=Math.round(Math.atan2(line.y2-line.y1,line.x2-line.x1)/(Math.PI/4))*(Math.PI/4);
+      out.x2=line.x1+len*Math.cos(ang);out.y2=line.y1+len*Math.sin(ang);
+    }
+    return out;
+  };
+  G.solidBounds=function(e){
+    return{x:e.x,y:e.y,z:e.z||0,w:e.w,d:e.d,h:e.h};
+  };
+  G.extrudeProfile=function(entity,height){
+    if(entity.type==='rect')return{kind:'box',
+      x:Math.min(entity.x1,entity.x2),y:Math.min(entity.y1,entity.y2),z:0,
+      w:Math.abs(entity.x2-entity.x1),d:Math.abs(entity.y2-entity.y1),h:height};
+    if(entity.type==='circle')return{kind:'cylinder',
+      x:entity.x-entity.r,y:entity.y-entity.r,z:0,w:entity.r*2,d:entity.r*2,h:height};
+    if(entity.type==='polyline'&&entity.points&&entity.points.length){
+      const xs=entity.points.map(p=>p.x),ys=entity.points.map(p=>p.y);
+      return{kind:'box',x:Math.min(...xs),y:Math.min(...ys),z:0,
+        w:Math.max(...xs)-Math.min(...xs),d:Math.max(...ys)-Math.min(...ys),h:height};
+    }
+    return null;
+  };
+})();

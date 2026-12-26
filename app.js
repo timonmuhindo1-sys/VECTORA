@@ -2382,7 +2382,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='1.3.1';
+  const VERSION='1.4.0';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -2567,5 +2567,102 @@ draw();
   // Choisir un outil referme le menu : le dessin redevient dégagé
   toolbar.addEventListener('click',e=>{
     if(e.target.closest('.tool')&&innerWidth<=820)setTimeout(closeAll,120);
+  });
+})();
+
+/* ===== Développement avancé : cotations en chaîne, contraintes, extrusion ===== */
+(function advancedTools(){
+  const G=window.VectoraGeometry;
+  const panel=$('panel');const div=document.createElement('div');
+  div.innerHTML='<h3>Outils avancés</h3>'+
+    '<button data-adv="continue" style="width:100%;margin:3px 0">Cotation continue (cliquer les points, Entrée)</button>'+
+    '<button data-adv="baseline" style="width:100%;margin:3px 0">Cotation cumulée (cliquer les points, Entrée)</button>'+
+    '<button data-adv="ordinate" style="width:100%;margin:3px 0">Cotation ordonnée (cliquer les points, Entrée)</button>'+
+    '<button data-adv="hatch" style="width:100%;margin:3px 0">Hachurer la forme fermée sélectionnée</button>'+
+    '<button data-adv="horizontal" style="width:100%;margin:3px 0">Contrainte horizontale (sélection)</button>'+
+    '<button data-adv="vertical" style="width:100%;margin:3px 0">Contrainte verticale (sélection)</button>'+
+    '<button data-adv="extrude" style="width:100%;margin:3px 0">Extruder la sélection en 3D</button>'+
+    '<button data-adv="furnish" style="width:100%;margin:3px 0">Meubler automatiquement les pièces</button>';
+  panel.appendChild(div);
+  let chainMode=null,chainPoints=[];
+  function finishChain(){
+    if(!chainMode||chainPoints.length<2){chainMode=null;chainPoints=[];return;}
+    pushUndo();
+    for(const d of G.chainDimensions(chainPoints,chainMode)){
+      if(chainMode==='ordinate'){
+        entities.push({type:'text',x:d.x1+0.2,y:d.y1+0.2,
+          text:'X '+d.value.toFixed(2)+' · Y '+d.ordinateY.toFixed(2),
+          layer:'Cotations',color:layerColors['Cotations'],width:2,id:G.newId()});
+        entities.push({type:'point',x:d.x1,y:d.y1,layer:'Cotations',
+          color:layerColors['Cotations'],width:2,id:G.newId()});
+      }else{
+        entities.push({type:'dimension',x1:d.x1,y1:d.y1-0.8,x2:d.x2,y2:d.y2-0.8,
+          layer:'Cotations',color:layerColors['Cotations'],width:2,id:G.newId()});
+      }
+    }
+    status('Cotation '+chainMode+' créée : '+chainPoints.length+' points.');
+    chainMode=null;chainPoints=[];autosave();draw();
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(!chainMode||e.button!==0)return;
+    e.stopImmediatePropagation();e.preventDefault();
+    const m=mousePos(e);chainPoints.push(snap(toWorld(m.x,m.y)));
+    status('Cotation '+chainMode+' : '+chainPoints.length+' point(s). Entrée pour terminer.');
+  },true);
+  addEventListener('keydown',e=>{
+    if(chainMode&&e.key==='Enter'){e.preventDefault();finishChain();}
+    if(chainMode&&e.key==='Escape'){chainMode=null;chainPoints=[];status('Cotation annulée.');}
+  });
+  div.addEventListener('click',e=>{
+    const btn=e.target.closest('[data-adv]');if(!btn)return;
+    const action=btn.dataset.adv;
+    if(['continue','baseline','ordinate'].includes(action)){
+      chainMode=action;chainPoints=[];
+      status('Cotation '+action+' : cliquez les points sur le dessin, puis Entrée.');
+      return;
+    }
+    const sel=(typeof selected!=='undefined'&&selected>=0&&entities[selected])?[entities[selected]]:[];
+    const target=sel[0]||entities[entities.length-1];
+    if(action==='hatch'){
+      let pts=null;
+      if(target&&target.type==='polyline')pts=target.points;
+      else if(target&&target.type==='rect')pts=G.rectCorners(target);
+      else if(target&&target.type==='polygon')pts=G.polygonPoints(target);
+      if(!pts){status('Sélectionnez d\'abord une forme fermée (polyligne, rectangle, polygone).');return;}
+      pushUndo();
+      for(const s of G.hatchSegments(pts,0.4))
+        entities.push({type:'line',...s,layer:'Cotations',color:'#64748b',width:1,id:G.newId()});
+      autosave();draw();status('Hachures créées dans la forme fermée.');
+    }
+    if(action==='horizontal'||action==='vertical'){
+      if(!target||target.x1===undefined){status('Sélectionnez d\'abord une ligne ou un mur.');return;}
+      pushUndo();Object.assign(target,G.applyConstraint(target,action));
+      autosave();draw();status('Contrainte '+action+' appliquée.');
+    }
+    if(action==='extrude'){
+      if(!target){status('Sélectionnez d\'abord un rectangle, un cercle ou une polyligne.');return;}
+      const h=parseFloat(prompt('Hauteur d\'extrusion en mètres :','3'));
+      if(!h||h<=0)return;
+      const solid=G.extrudeProfile(target,h);
+      if(!solid){status('Cette forme ne peut pas être extrudée.');return;}
+      pushUndo();
+      entities.push({type:'solid',...solid,layer:'Murs',color:'#38bdf8',width:2,id:G.newId()});
+      autosave();mode3D=true;draw();
+      status('Extrusion 3D créée : hauteur '+h+' m.');
+    }
+    if(action==='furnish'){
+      const rooms=entities.filter(en=>en.type==='text'&&/m²/.test(en.text||''));
+      if(!rooms.length){status('Générez d\'abord un plan avec l\'assistant IA.');return;}
+      pushUndo();let count=0;
+      for(const r of rooms){
+        const name=(r.text||'').toLowerCase();
+        const kind=name.includes('chambre')?'bed':name.includes('salon')?'sofa':
+          name.includes('bain')?'wc':'table';
+        entities.push({type:kind,x:r.x+0.5,y:r.y-0.8,layer:'Mobilier',
+          color:layerColors['Mobilier']||'#f472b6',width:2,id:G.newId()});
+        count++;
+      }
+      autosave();draw();status(count+' meuble(s) placé(s) automatiquement dans les pièces.');
+    }
   });
 })();

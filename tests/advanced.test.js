@@ -1,0 +1,22 @@
+'use strict';
+const assert=require('assert');const G=require('../geometry.js');
+const pts=[{x:0,y:0},{x:3,y:0},{x:7,y:0}];
+assert.deepStrictEqual(G.chainDimensions(pts,'continue').map(d=>d.value),[3,4]);
+assert.deepStrictEqual(G.chainDimensions(pts,'baseline').map(d=>d.value),[3,7]);
+assert.strictEqual(G.chainDimensions(pts,'ordinate')[2].value,7);
+const square=[{x:0,y:0},{x:4,y:0},{x:4,y:4},{x:0,y:4}];
+const hatch=G.hatchSegments(square,1);
+assert(hatch.length>=3&&hatch.every(s=>s.x1>=0&&s.x2<=4));
+const tri=G.hatchSegments([{x:0,y:0},{x:4,y:0},{x:0,y:4}],0.5);
+assert(tri.length>3);
+assert.strictEqual(G.applyConstraint({x1:0,y1:1,x2:5,y2:3},'horizontal').y2,1);
+assert.strictEqual(G.applyConstraint({x1:2,y1:0,x2:5,y2:3},'vertical').x2,2);
+const cyl=G.extrudeProfile({type:'circle',x:5,y:5,r:2},3);
+assert.strictEqual(cyl.kind,'cylinder');assert.strictEqual(cyl.h,3);
+const box=G.extrudeProfile({type:'rect',x1:0,y1:0,x2:4,y2:3},2.5);
+assert.strictEqual(box.w,4);
+// Booléen entre solides différents via leurs volumes englobants
+const a=G.solidBounds({x:0,y:0,z:0,w:4,d:4,h:3});
+const b=G.solidBounds({x:2,y:0,z:0,w:4,d:4,h:3,kind:'cylinder'});
+assert(G.boxIntersect(a,b));
+console.log('Tests développement avancé VECTORA : OK');
