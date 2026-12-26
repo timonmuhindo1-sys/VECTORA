@@ -359,3 +359,22 @@
     return{x1:through.x,y1:through.y,x2:through.x-dy,y2:through.y+dx};
   };
 })();
+/* Précision avancée : point le plus proche, tangente */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry;if(!G)return;
+  G.nearestPointOnSegment=function(p,a,b){
+    const dx=b.x-a.x,dy=b.y-a.y;
+    const len2=dx*dx+dy*dy;
+    let t=len2?((p.x-a.x)*dx+(p.y-a.y)*dy)/len2:0;
+    t=Math.max(0,Math.min(1,t));
+    return{x:a.x+t*dx,y:a.y+t*dy};
+  };
+  G.tangentPoints=function(circle,point){
+    const dx=point.x-circle.x,dy=point.y-circle.y;
+    const d2=dx*dx+dy*dy,r=circle.r;
+    if(d2<r*r)return[];
+    const d=Math.sqrt(d2),a=r*r/d,h=r*Math.sqrt(Math.max(0,d2-r*r))/d;
+    const xm=circle.x+a*dx/d,ym=circle.y+a*dy/d;
+    return[{x:xm-h*dy/d,y:ym+h*dx/d},{x:xm+h*dy/d,y:ym-h*dx/d}];
+  };
+})();
