@@ -1,79 +1,64 @@
-# VECTORA CAD — Audit honnête des exigences
+# VECTORA CAD — Audit fonctionnel complet, version 1.4.0
 
-Dernière vérification : 2026-12-26. Version 1.3.1.
-Règle : rien n'est déclaré terminé sans implémentation et test.
+Date : 2026-12-26. Aucune compilation APK lancée pendant cet audit.
+Règle : un bouton seul ne compte pas comme outil opérationnel.
+Testé visuellement sur téléphone réel : uniquement par les captures de
+Timon (application installée, notification de module distant reçue).
+Tristan n'a pas accès au téléphone de Timon.
 
-## Réalisé et testé automatiquement (11 suites de tests)
-- Moteur géométrique : distances, intersections, surfaces, périmètres,
-  rotations, miroirs, coordonnées absolues/relatives/polaires.
-- Dessin 2D : ligne en chaîne, polyligne, rectangle, cercle, arc,
-  ellipse, polygone, spline, point, droite de construction, anneau,
-  nuage de révision, texte, multitexte, hachures, remplissage.
-- Modification : déplacer, copier, rotation, miroir, décaler, ajuster,
-  prolonger, chanfrein, raccord, couper, joindre, étirer, échelle,
-  réseau, décomposer, diviser, longueur, aligner, MATCHPROP,
-  suppression des doublons, poignées de modification.
-- Précision : OSNAP (extrémités, milieux, centres, quadrants,
-  intersections), ORTHO F8, POLAR F10, tracking, saisie numérique.
-- Commandes textuelles avec étapes, options, alias, historique,
-  Entrée/Échap/clic droit.
-- Calques professionnels : créer, renommer, supprimer, filtrer,
-  couleur, type de ligne, épaisseur, transparence, visibilité, gel,
-  verrouillage réel, calque courant, déplacement d'objets.
-- Propriétés : palette détaillée, modification directe des coordonnées
-  et du rayon.
-- Cotations associatives : linéaire, alignée, angulaire, rayon,
-  diamètre, repère ; suivent la géométrie modifiée ; style sauvegardé.
-- Blocs nommés créés depuis la sélection, insertion échelle/rotation,
-  bibliothèque de symboles architecture/électricité/plomberie.
-- Architecture : murs, porte intelligente sur mur, fenêtre, escalier,
-  toiture, colonne, poutre, dalle, outil Pièce avec surface, tableau
-  des surfaces, légende et nomenclature.
-- Fichiers : sauvegarde complète JSON, autosauvegarde, récupération,
-  détection des modifications, import/export DXF testé en aller-retour,
-  export SVG, impression/PDF, espace papier A0-A4 avec échelles.
-- 3D : boîte, cylindre, sphère, cône, vues, orbite, styles, export STL,
-  union/intersection/soustraction réelles entre boîtes, mesures,
-  collisions, maquette 3D depuis le plan.
-- Assistant IA local : plan de maison modifiable depuis une demande en
-  français, parcelle, variantes, surfaces, cotations, toiture.
-- Android : interface tactile, navigation par menus, boutons d'édition,
-  double toucher zoom, pincement, coordonnées visibles.
-- Mise à jour à distance : modules web récupérés depuis GitHub avec
-  notification, cache hors ligne, retour arrière, sécurité dépôt
-  officiel. Prouvé sur le téléphone de Timon le 2026-12-26
-  (notification reçue dans l'application installée).
-- Compilation Android GitHub Actions réussie, APK installée.
+## Tableau des fonctionnalités
+Légende : D demandée, C présente dans le code, I accessible dans
+l'interface, F fonctionnelle, T testée automatiquement,
+V testée visuellement, État complet/limité.
 
-## Partiellement réalisé (fonctionne, limites connues)
-- Hachures : rectangles et formes simples, pas toutes les formes
-  fermées complexes.
-- Cotations : DIMCONTINUE, DIMBASELINE, DIMORDINATE pas encore des
-  outils séparés ; tolérances et flèches complètes à développer.
-- Booléens 3D : complets entre boîtes seulement, pas entre cylindres
-  ou sphères.
-- DXF : entités principales préservées ; DIMENSION/HATCH DXF et
-  styles fidèles à renforcer. Pas de DWG natif.
-- Espace papier : aperçu et PDF par impression navigateur, pas de
-  fenêtres de présentation multiples vectorielles.
-- Blocs : pas encore paramétriques ni édition avancée de définition.
-- Commandes : certains paramètres demandés par petite fenêtre plutôt
-  que dans la ligne de commande.
-- IA : moteur local à règles, pas un grand modèle de langage ; plans
-  à faire contrôler par un professionnel, non certifiés.
-- Mise à jour Windows : vérification présente, signature Tauri à venir.
+| Fonctionnalité | D | C | I | F | T | V | État |
+|---|---|---|---|---|---|---|---|
+| Dessin 2D (ligne, polyligne, rectangle, cercle, arc, ellipse, polygone, spline, point, anneau, nuage, texte) | oui | oui | oui | oui | oui | partiel | complet |
+| Modification (déplacer, copier, rotation, miroir, décaler, ajuster, prolonger, chanfrein, raccord, couper, joindre, étirer, échelle, réseau, décomposer, diviser, longueur, aligner) | oui | oui | oui | oui | oui | non | complet |
+| Précision OSNAP/ORTHO/POLAR/tracking/coordonnées | oui | oui | oui | oui | oui | oui | complet |
+| Commandes textuelles avec étapes/options/alias | oui | oui | oui | oui | oui | oui | limité : certains paramètres par fenêtre |
+| Calques professionnels et verrouillage réel | oui | oui | oui | oui | oui | non | complet |
+| Palette de propriétés modifiable | oui | oui | oui | oui | oui | non | complet |
+| Cotations associatives linéaire/alignée/angulaire/rayon/diamètre/repère | oui | oui | oui | oui | oui | non | complet |
+| Cotations continue/cumulée/ordonnée | oui | oui | oui | oui | oui | non | complet depuis 1.4.0 |
+| Hachures formes fermées complexes | oui | oui | oui | oui | oui | non | limité : balayage horizontal |
+| Blocs nommés et bibliothèque de symboles | oui | oui | oui | oui | oui | non | limité : non paramétriques |
+| Architecture (murs, porte sur mur, fenêtre, escalier, toiture, colonne, poutre, dalle, pièce) | oui | oui | oui | oui | oui | partiel | complet |
+| Assistant IA local de plans + ameublement | oui | oui | oui | oui | oui | non | limité : règles locales, plans non certifiés |
+| 3D solides, vues, orbite, STL, maquette | oui | oui | oui | oui | oui | non | limité : pas révolution/balayage/loft |
+| Booléens union/intersection/soustraction | oui | oui | oui | oui | oui | non | limité : exact entre boîtes, englobant pour courbes |
+| Extrusion 3D | oui | oui | oui | oui | oui | non | complet depuis 1.4.0 |
+| Contraintes horizontale/verticale | oui | oui | oui | oui | oui | non | limité : pas de solveur complet |
+| Fichiers JSON, autosauvegarde, récupération | oui | oui | oui | oui | oui | non | complet |
+| Import/export DXF, export SVG, PDF/espace papier | oui | oui | oui | oui | oui | non | limité : pas DWG, PDF navigateur |
+| Interface Android tactile et navigation par menus | oui | oui | oui | oui | oui | partiel | limité : refonte 1.3.1 pas encore vue sur téléphone |
+| Modules distants, notification, cache, retour arrière | oui | oui | oui | oui | oui | oui | complet, prouvé par capture de Timon |
+| Compilation Android GitHub Actions | oui | oui | oui | oui | oui | oui | complet, APK installée |
+| Windows installable | plus tard | préparé | non | non | non | non | absent, en attente de l'ordinateur de Timon |
+| Release officielle GitHub | oui | non | non | non | non | non | absent, à publier par Timon |
+| Synchronisation cloud des dessins | oui | non | non | non | non | non | absent |
+| APK signée Play Store | oui | non | non | non | non | non | absent |
 
-## Absent ou à faire
-- Compilation Windows jamais lancée (Timon n'a pas encore d'ordinateur).
-- Release officielle GitHub v1.2.0/v1.3.x pas encore publiée.
-- Contraintes géométriques et dimensionnelles complètes.
-- Extrusion/révolution/balayage/loft 3D, sélection de faces/arêtes.
-- APK signée pour le Play Store (actuelle : version de test debug).
-- Synchronisation cloud des dessins entre appareils.
+## Tests réellement exécutés le 2026-12-26
+12 suites automatiques, toutes réussies : géométrie, dessin,
+commandes/POLAR, calques/cotations/blocs, DXF/3D, booléens/IA,
+bêta/performance 5000 objets, croisé Android-Windows, mise à jour,
+Android tactile, modules distants, développement avancé.
+Vérifications de code : 64 outils dans l'interface, 8 outils avancés
+dans le panneau, moteur de modules présent dans app.js.
+Aucun test sur téléphone réel par Tristan ; seules les captures de
+Timon font foi pour le visuel Android.
 
-## Prochaines priorités proposées
-1. Compiler et installer la 1.3.1 Android, valider l'interface refondue.
+## Corrections effectuées pendant les audits récents
+- Fonction de distance absente corrigée dans les cotations en chaîne.
+- Sélection corrigée dans les outils avancés.
+- Chevauchements d'interface mobile corrigés d'après capture réelle.
+- Menus et ruban masqués sur téléphone, navigation mobile toujours visible.
+
+## Priorités restantes
+1. Compiler la 1.4.0 regroupée et valider visuellement sur téléphone.
 2. Publier la Release officielle avec l'APK.
-3. Cotations continue/cumulée/ordonnée.
-4. Hachures sur toutes les formes fermées.
-5. Booléens 3D étendus et extrusion.
+3. Solveur de contraintes, booléens courbes exacts, révolution 3D.
+4. Synchronisation cloud, signature Play Store, Windows plus tard.
+
+Version finale de cet audit : 1.4.0.
