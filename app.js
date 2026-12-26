@@ -2382,7 +2382,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='1.2.0';
+  const VERSION='1.3.0';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -2529,4 +2529,43 @@ draw();
       'Aucun module distant à annuler.');
   };
   setTimeout(()=>syncModules(false),2500);
+})();
+
+/* ===== Refonte Android : navigation par menus, dessin dégagé ===== */
+(function mobileRedesign(){
+  const nav=document.createElement('nav');nav.id='mobileNav';
+  nav.innerHTML=
+    '<button data-menu="tools">✏️<br>Outils</button>'+
+    '<button data-menu="archi">🏠<br>Archi</button>'+
+    '<button data-menu="panel">⚙️<br>Plus</button>'+
+    '<button data-menu="draw">🎨<br>Dessiner</button>';
+  document.body.appendChild(nav);
+  const toolbar=document.getElementById('toolbar');
+  const panel=document.getElementById('panel');
+  function closeAll(){
+    toolbar.classList.remove('open');panel.classList.remove('open');
+    nav.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+  }
+  nav.addEventListener('click',e=>{
+    const btn=e.target.closest('button');if(!btn)return;
+    const menu=btn.dataset.menu;
+    const wasActive=btn.classList.contains('active');
+    closeAll();
+    if(menu==='draw'||wasActive){status('Zone de dessin dégagée : dessinez au doigt.');return;}
+    btn.classList.add('active');
+    if(menu==='tools'||menu==='archi'){
+      toolbar.classList.add('open');
+      if(menu==='archi'){
+        const room=document.querySelector('[data-tool="room"]');
+        if(room)room.scrollIntoView({block:'center'});
+        status('Architecture : pièce, mur, porte, fenêtre, escalier, toiture…');
+      }else status('Outils de dessin et de modification.');
+    }
+    if(menu==='panel'){panel.classList.add('open');
+      status('Calques, cotations, 3D, IA, fichiers et paramètres.');}
+  });
+  // Choisir un outil referme le menu : le dessin redevient dégagé
+  toolbar.addEventListener('click',e=>{
+    if(e.target.closest('.tool')&&innerWidth<=820)setTimeout(closeAll,120);
+  });
 })();
