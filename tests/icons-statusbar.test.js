@@ -4,9 +4,9 @@ const root=path.join(__dirname,'..');
 const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'style.css'),'utf8');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-// Version 3.5.0 partout
-assert(app.includes("const VERSION='3.5.0'"));
-assert(html.includes('VECTORA CAD 3.5.0'));
+// Version 3.6.0 partout
+assert(app.includes("const VERSION='3.6.0'"));
+assert(html.includes('VECTORA CAD 3.6.0'));
 // Chaque outil de la palette a une icône vectorielle dessinée
 const tools=[...html.matchAll(/data-tool="([^"]+)"/g)].map(m=>m[1]);
 assert(tools.length>=60,'palette: '+tools.length);
@@ -34,4 +34,4 @@ assert(app.includes("input.checked=!input.checked"));
 assert(app.includes("dispatchEvent(new Event('change'"));
 assert(css.includes('#statusToggles .statusToggle.on'));
 assert(css.includes('#ribbon .ribbonBtn'));
-console.log('Tests icônes + barre d\'état AutoCAD 3.5.0 VECTORA : OK ('+tools.length+' outils)');
+console.log('Tests icônes + barre d\'état AutoCAD 3.6.0 VECTORA : OK ('+tools.length+' outils)');

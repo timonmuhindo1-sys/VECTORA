@@ -890,7 +890,7 @@ function toolIcon(name){
   const ribbon=document.createElement('div'); ribbon.id='ribbon';
   /* 3.2.0 : ruban type AutoCAD, onglets + groupes, texte clair sans emoji
      (les emojis devenaient des carrés sur Android). */
-  /* 3.5.0 : ruban complet type AutoCAD — TOUS les outils de la palette sont
+  /* 3.6.0 : ruban complet type AutoCAD — TOUS les outils de la palette sont
      dans le ruban, rangés par groupes, rien n'est caché sans onglet clair. */
   const groups=[
     ['Dessin',[['select','Sélection'],['line','Ligne'],['polyline','Polyligne'],['rect','Rectangle'],['circle','Cercle'],['arc','Arc'],['ellipse','Ellipse'],['polygon','Polygone'],['spline','Spline'],['point','Point'],['xline','Droite'],['donut','Anneau'],['revcloud','Nuage'],['fill','Remplir'],['pan','Déplacer vue']]],
@@ -2503,7 +2503,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='3.5.0';
+  const VERSION='3.6.0';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -3090,7 +3090,7 @@ draw();
 })();
 
 
-/* ===== 3.5.0 : interface téléphone bien arrangée, tout visible comme AutoCAD
+/* ===== 3.6.0 : interface téléphone bien arrangée, tout visible comme AutoCAD
    Une seule structure claire : en-tête, menus, onglets du ruban, ruban de
    groupes défilable, palette verticale à gauche toujours visible, grand
    dessin central, panneau Propriétés en tiroir avec bouton Fermer,
@@ -3147,4 +3147,79 @@ draw();
   });
   // Le dessin se recalcule à la nouvelle taille après réorganisation
   setTimeout(()=>{if(typeof resize==='function')resize();},50);
+})();
+
+/* ===== 3.6.0 : facile à utiliser sur téléphone, aide simple en français
+   Gros boutons (CSS), aide de démarrage en 3 étapes fermable et
+   réouvrable par le bouton Aide, consigne claire pour chaque outil.
+   Aucune fonction supprimée : l'aide active les vrais outils existants. ===== */
+(function easy360(){
+  const wrap=document.getElementById('canvasWrap');
+  const header=document.querySelector('header');
+  if(!wrap)return;
+  const help=document.createElement('div');
+  help.id='startHelp'; help.setAttribute('role','dialog');
+  help.setAttribute('aria-label','Aide pour commencer dans VECTORA');
+  help.innerHTML=
+    '<strong>Commencer facilement</strong>'+
+    '<ol>'+
+    '<li>Touchez un outil en haut ou à gauche, par exemple <b>Ligne</b>, <b>Mur</b> ou <b>Porte</b>.</li>'+
+    '<li>Touchez le dessin au centre pour placer les points.</li>'+
+    '<li>Utilisez <b>Annuler</b> si vous vous trompez, puis <b>Sauvegarder</b> en haut.</li>'+
+    '</ol>'+
+    '<div class="startHelpBtns">'+
+    '<button type="button" id="btnStartLine">Commencer : Ligne</button>'+
+    '<button type="button" id="btnCloseHelp">Fermer l\'aide</button>'+
+    '</div>';
+  wrap.appendChild(help);
+  function showHelp(show){
+    help.style.display=show?'block':'none';
+    try{localStorage.setItem('vectora-aide-360',show?'ouverte':'fermee');}catch(e){}
+  }
+  let closed=false;
+  try{closed=localStorage.getItem('vectora-aide-360')==='fermee';}catch(e){}
+  help.style.display=closed?'none':'block';
+  help.querySelector('#btnCloseHelp').onclick=()=>{showHelp(false);
+    if(typeof status==='function')status('Aide fermée. Touchez Aide en haut pour la rouvrir.');};
+  help.querySelector('#btnStartLine').onclick=()=>{
+    const line=document.querySelector('[data-tool="line"]');
+    if(line)line.click();
+    showHelp(false);
+    if(typeof status==='function')status('Outil Ligne : touchez le premier point, puis le deuxième point.');
+  };
+  if(header&&!document.getElementById('btnHelp360')){
+    const b=document.createElement('button');
+    b.id='btnHelp360'; b.type='button'; b.textContent='Aide';
+    b.title='Afficher l\'aide simple pour commencer';
+    b.onclick=()=>showHelp(true);
+    const first=header.querySelector('button');
+    header.insertBefore(b,first||null);
+  }
+  // Libellés accessibles et lisibles sur tous les boutons
+  document.querySelectorAll('button').forEach(b=>{
+    if(!b.getAttribute('aria-label'))
+      b.setAttribute('aria-label',(b.title||b.textContent||'Bouton').trim());
+  });
+  // Consigne claire en français pour chaque outil choisi
+  document.querySelectorAll('#tools .tool').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const hint=document.getElementById('hint');
+      const name=(b.querySelector('span')?.textContent||b.textContent||'Outil').trim();
+      if(hint&&!hint.textContent.trim())
+        hint.textContent='Outil '+name+' : touchez le dessin au centre pour l\'utiliser.';
+      if(typeof status==='function')status('Outil choisi : '+name);
+    });
+  });
+  // Onglets du ruban : dire simplement ce qu'ils montrent
+  const tabHelp={'Début':'Outils de dessin et de modification.',
+    'Architecture':'Mur, porte, fenêtre, pièce, escalier, toiture.',
+    'Annoter':'Cotation, texte, hachures, mesure et surface.',
+    '3D':'Boîte, cylindre, sphère et cône en 3D.',
+    'Tout':'Tous les outils, rangés par groupes. Faites glisser le ruban.'};
+  document.querySelectorAll('#ribbonTabs button').forEach(b=>{
+    b.addEventListener('click',()=>{
+      if(typeof status==='function'&&tabHelp[b.textContent.trim()])
+        status(tabHelp[b.textContent.trim()]);
+    });
+  });
 })();

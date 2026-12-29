@@ -268,3 +268,41 @@ footer{display:flex;gap:22px;padding:7px 14px;background:#0f1b31;border-top:1px 
     padding:5px;gap:5px;background:#0f1b31;border-top:1px solid #2b4a73}
   #mobileNav button{flex:1;min-height:48px;font-size:13px}
 }
+
+/* ===== 3.6.0 : facile à utiliser — gros boutons tactiles lisibles,
+   aide de démarrage simple, aucun chevauchement ===== */
+#startHelp{position:absolute;left:10px;top:10px;z-index:35;
+  width:min(330px,calc(100% - 86px));background:rgba(15,27,49,.97);
+  border:2px solid #38bdf8;border-radius:14px;padding:12px 14px;
+  box-shadow:0 10px 28px rgba(0,0,0,.5);font-size:14px;line-height:1.45}
+#startHelp strong{font-size:16px;color:#7dd3fc}
+#startHelp ol{margin:8px 0 10px 20px}
+#startHelp li{margin:5px 0}
+.startHelpBtns{display:flex;gap:8px;flex-wrap:wrap}
+.startHelpBtns button{flex:1;min-height:48px;font-size:14px;font-weight:700}
+#btnStartLine{background:#0284c7;border-color:#38bdf8}
+#btnHelp360{background:#0284c7;border-color:#38bdf8;font-weight:700}
+@media (max-width:900px){
+  header button{min-height:48px;font-size:13px;padding:8px 12px}
+  #menus button{min-height:44px;font-size:13px}
+  #ribbonTabs button{min-height:46px;font-size:14px;font-weight:600}
+  #ribbon .ribbonBtn{min-width:66px;min-height:66px;font-size:12px;padding:6px}
+  #ribbon .ribbonBtn .toolIcon{width:30px;height:30px}
+  .ribbon-group .label{font-size:11px;padding:3px 0 1px}
+  #tools{width:78px;padding:5px}
+  #tools button{min-height:62px;font-size:12px}
+  #tools button span{font-size:10.5px}
+  #tools button .toolIcon{width:26px;height:26px}
+  .toolGroupLabel{font-size:10px;padding:9px 1px 3px}
+  #hint{font-size:13px;line-height:1.35;padding:9px 11px;
+    max-width:calc(100% - 82px)}
+  #touchControls button{width:58px;min-width:58px;height:48px;min-height:48px;
+    font-size:12px;font-weight:700}
+  #bar3d button{min-height:48px;font-size:13px}
+  #modelTabs button{min-height:44px;font-size:13px;font-weight:600}
+  #commandInput{min-height:48px;font-size:15px}
+  #statusToggles .statusToggle{min-height:42px;font-size:12px;padding:6px 11px}
+  #mobileNav button{min-height:56px;font-size:14px;font-weight:700}
+  #panel button,#panel select{min-height:48px;font-size:14px}
+  #panel label{font-size:14px;margin:10px 0}
+}

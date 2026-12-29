@@ -4,9 +4,9 @@ const root=path.join(__dirname,'..');
 const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'style.css'),'utf8');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-// Version 3.5.0 partout
-assert(app.includes("const VERSION='3.5.0'"));
-assert(html.includes('VECTORA CAD 3.5.0'));
+// Version 3.6.0 partout
+assert(app.includes("const VERSION='3.6.0'"));
+assert(html.includes('VECTORA CAD 3.6.0'));
 // Ruban complet : chaque outil de la palette est dans un groupe du ruban,
 // donc accessible par un onglet clair, rien de caché sans moyen d'y accéder
 const tools=[...html.matchAll(/data-tool="([^"]+)"/g)].map(m=>m[1]);
@@ -38,4 +38,4 @@ for(const n of ["tools:'Outils'","archi:'Architecture'","panel:'Propriétés'","
 // Ruban défilable par groupes, onglets visibles
 assert(css.includes('scroll-snap-type:x proximity'));
 assert(css.includes('#ribbonTabs{flex:none'));
-console.log('Tests interface visible et arrangée 3.5.0 VECTORA : OK ('+tools.length+' outils dans le ruban)');
+console.log('Tests interface visible et arrangée 3.6.0 VECTORA : OK ('+tools.length+' outils dans le ruban)');
