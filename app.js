@@ -801,6 +801,90 @@ canvas.addEventListener('pointerdown', e => {
   status(wall?'Porte placée sur le mur, en orange.':'Porte placée. Cliquez sur un mur pour la placer dessus.');
 }, true);
 
+
+/* ===== 3.4.0 : icônes vectorielles type AutoCAD (SVG dessiné, aucun emoji,
+   compatibles Android) pour le ruban et la palette d'outils ===== */
+const TOOL_ICONS={
+ select:'<path d="M6 3l12 9-7 1-3 7z"/>',
+ line:'<path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/>',
+ rect:'<rect x="4" y="6" width="16" height="12"/>',
+ circle:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="1"/>',
+ polyline:'<path d="M3 19l6-9 5 5 7-11"/><circle cx="3" cy="19" r="1.4"/><circle cx="9" cy="10" r="1.4"/><circle cx="14" cy="15" r="1.4"/><circle cx="21" cy="4" r="1.4"/>',
+ arc:'<path d="M4 19A11 11 0 0 1 20 5"/><path d="M4 19h16M20 5v14" stroke-dasharray="2 2"/>',
+ text:'<path d="M5 6V4h14v2M12 4v16M9 20h6"/>',
+ dimension:'<path d="M3 17h18M3 13v8M21 13v8M3 17l4-2v4zM21 17l-4-2v4z"/>',
+ pan:'<path d="M12 3v18M3 12h18M12 3l-3 3m3-3l3 3M12 21l-3-3m3 3l3-3M3 12l3-3m-3 3l3 3M21 12l-3-3m3 3l-3 3"/>',
+ wall:'<path d="M3 9h18M3 15h18M3 9v6M21 9v6M8 9v6M16 9v6"/>',
+ door:'<path d="M5 21V4h9v17M5 21h14"/><path d="M14 21A9 9 0 0 0 5 12" stroke-dasharray="2 2"/><circle cx="12" cy="13" r="1"/>',
+ window:'<rect x="4" y="5" width="16" height="14"/><path d="M4 12h16M12 5v14"/>',
+ move:'<path d="M12 3v18M3 12h18"/><path d="M8 7l4-4 4 4M8 17l4 4 4-4M7 8l-4 4 4 4M17 8l4 4-4 4"/>',
+ copy:'<rect x="8" y="8" width="12" height="12"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+ rotate:'<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v4h-4"/>',
+ mirror:'<path d="M12 3v18" stroke-dasharray="3 2"/><path d="M9 7L4 12l5 5zM15 7l5 5-5 5z"/>',
+ offset:'<rect x="7" y="7" width="13" height="13"/><rect x="3" y="3" width="13" height="13" stroke-dasharray="3 2"/>',
+ hatch:'<rect x="4" y="4" width="16" height="16"/><path d="M4 16L16 4M4 20L20 4M8 20L20 8"/>',
+ measure:'<path d="M3 17L17 3l4 4L7 21z"/><path d="M8 16l2 2M11 13l2 2M14 10l2 2"/>',
+ area:'<path d="M4 20V8l8-4 8 6v10z"/><path d="M4 20h16" stroke-dasharray="2 2"/>',
+ ellipse:'<ellipse cx="12" cy="12" rx="9" ry="5.5"/><path d="M3 12h18" stroke-dasharray="2 2"/>',
+ polygon:'<path d="M12 3l8 6-3 10H7L4 9z"/>',
+ stairs:'<path d="M3 21h5v-5h5v-5h5V6h3"/>',
+ roof:'<path d="M3 13L12 4l9 9M6 11v9h12v-9"/>',
+ table:'<path d="M3 8h18M5 8v11M19 8v11M5 14h14"/>',
+ bed:'<path d="M3 18V8M3 14h18v4M3 16h18"/><circle cx="7" cy="11" r="2"/>',
+ sofa:'<path d="M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4"/><path d="M3 13a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v4H3z"/>',
+ wc:'<path d="M6 3h7v8H6zM6 11c0 5 3 7 7 7h3v3H9"/><path d="M4 21h16"/>',
+ scale:'<rect x="3" y="13" width="8" height="8"/><rect x="9" y="3" width="12" height="12" stroke-dasharray="3 2"/><path d="M11 13l-2 2"/>',
+ array:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+ trim:'<path d="M4 20L20 4"/><path d="M4 4l6 6M20 20l-6-6" stroke-dasharray="2 2"/><circle cx="12" cy="12" r="2"/>',
+ extend:'<path d="M3 19L15 7"/><path d="M15 7l6-4M21 3v6h-6" stroke-dasharray="2 2"/>',
+ explode:'<path d="M12 12L4 5M12 12l8-7M12 12l-8 7M12 12l8 7M12 12V3M12 12v9"/>',
+ spline:'<path d="M3 18C7 6 11 20 15 8c1.5-4 4-5 6-5"/><circle cx="3" cy="18" r="1.4"/><circle cx="21" cy="3" r="1.4"/>',
+ point:'<circle cx="12" cy="12" r="1.8"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/>',
+ xline:'<path d="M2 20L22 4"/><circle cx="12" cy="12" r="1.6"/>',
+ fill:'<path d="M5 4h14l-7 9z"/><path d="M12 15c2 2.5 3 4 3 5.5a3 3 0 1 1-6 0C9 19 10 17.5 12 15z"/>',
+ chamfer:'<path d="M8 4h12v16H4V8z"/>',
+ fillet:'<path d="M20 20H9a5 5 0 0 1-5-5V4"/><path d="M4 20h16" stroke-dasharray="2 2"/>',
+ break:'<path d="M3 18h7M14 6h7"/><path d="M10 18l4-12" stroke-dasharray="2 2"/>',
+ join:'<path d="M3 18h8M13 6h8"/><path d="M11 18l2-12"/>',
+ stretch:'<path d="M4 6v12h7"/><path d="M11 12h9M16 7l5 5-5 5"/>',
+ divide:'<path d="M3 19L21 5"/><circle cx="7.5" cy="15.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="16.5" cy="8.5" r="1.4"/>',
+ angdim:'<path d="M4 20L20 20M4 20L17 7"/><path d="M13 20a9 9 0 0 0-2.6-6"/>',
+ raddim:'<circle cx="10" cy="14" r="7"/><path d="M10 14L20 4M20 4h-5M20 4v5"/>',
+ leader:'<path d="M4 20L14 10h7"/><path d="M4 20l1-5M4 20l5-1"/>',
+ donut:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/>',
+ revcloud:'<path d="M7 18a4 4 0 0 1-.5-8A5 5 0 0 1 16 7a4.5 4.5 0 0 1 1 9z"/>',
+ mtext:'<rect x="4" y="4" width="16" height="16"/><path d="M7 9h10M7 13h10M7 17h6"/>',
+ column:'<rect x="8" y="4" width="8" height="16"/><path d="M5 4h14M5 20h14M12 4v16" stroke-dasharray="2 2"/>',
+ socket:'<circle cx="12" cy="12" r="8"/><path d="M9 10v3M15 10v3M9 16h6"/>',
+ lamp:'<circle cx="12" cy="12" r="7"/><path d="M7 7l10 10M17 7L7 17"/>',
+ switch:'<rect x="6" y="4" width="12" height="16"/><path d="M12 8v5"/>',
+ tap:'<path d="M5 21V9a4 4 0 0 1 4-4h6"/><path d="M12 5h6v4h-3"/><path d="M15 13v2M12 18c1 1.4 1.6 2.2 1.6 3a1.6 1.6 0 1 1-3.2 0c0-.8.6-1.6 1.6-3z"/>',
+ lengthen:'<path d="M3 15h13"/><path d="M16 10l5 5-5 5"/><path d="M3 10v10"/>',
+ align:'<path d="M4 20L20 4" stroke-dasharray="3 2"/><rect x="5" y="5" width="7" height="7"/><rect x="12" y="12" width="7" height="7"/>',
+ matchprop:'<path d="M5 20l7-13 3 3-7 10H5z"/><path d="M14 4l6 6M17 3l4 4-2 2-4-4z"/>',
+ box3d:'<path d="M12 3l8 4v10l-8 4-8-4V7z"/><path d="M4 7l8 4 8-4M12 11v10"/>',
+ cylinder3d:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12a7 3 0 0 0 14 0V6"/>',
+ sphere3d:'<circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="8.5" ry="3.2"/>',
+ cone3d:'<path d="M12 3L19 18H5z"/><ellipse cx="12" cy="18" rx="7" ry="2.6"/>',
+ room:'<rect x="4" y="4" width="16" height="16"/><path d="M4 12h8M12 12v8"/><path d="M8 16h.1M16 8h.1"/>',
+ beam:'<path d="M4 8h16M4 16h16M12 8v8"/>',
+ slab:'<path d="M3 15l9-5 9 5-9 5z"/><path d="M3 15v4l9 5 9-5v-4"/>',
+ undo:'<path d="M8 5L4 9l4 4"/><path d="M4 9h9a7 7 0 0 1 0 14h-3"/>',
+ redo:'<path d="M16 5l4 4-4 4"/><path d="M20 9h-9a7 7 0 0 0 0 14h3"/>',
+ delete:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
+ zoomfit:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="3"/>',
+ view3d:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12L4 7.5M12 12v9"/>',
+ title:'<rect x="3" y="5" width="18" height="14"/><path d="M3 15h18M12 15v4M3 10h18"/>',
+ north:'<circle cx="12" cy="12" r="9"/><path d="M12 5l2.5 7L12 10l-2.5 2z"/>',
+ print:'<path d="M7 8V3h10v5"/><rect x="4" y="8" width="16" height="8"/><path d="M7 13h10v8H7z"/>',
+ overkill:'<rect x="5" y="5" width="13" height="13"/><rect x="8" y="8" width="13" height="13" stroke-dasharray="3 2"/><path d="M5 21l16-16"/>'
+};
+function toolIcon(name){
+  const p=TOOL_ICONS[name]; if(!p)return '';
+  return '<svg class="toolIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+    +'stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+}
+
 /* ===== Interface comme un logiciel CAO : ruban + ligne de commande ===== */
 (function buildRibbon(){
   const ribbon=document.createElement('div'); ribbon.id='ribbon';
@@ -833,7 +917,8 @@ canvas.addEventListener('pointerdown', e => {
     if(label!=='Dessin'&&label!=='Modification')g.style.display='none';
     const row=document.createElement('div'); row.className='row';
     for(const [toolName,text] of items){
-      const b=document.createElement('button'); b.textContent=text; b.dataset.ribbonTool=toolName;
+      const b=document.createElement('button'); b.className='ribbonBtn'; b.title=text;
+      b.innerHTML=toolIcon(toolName)+'<span>'+text+'</span>'; b.dataset.ribbonTool=toolName;
       b.onclick=()=>{ const target=document.querySelector('[data-tool="'+toolName+'"]'); if(target) target.click(); syncRibbon(); };
       row.appendChild(b);
     }
@@ -848,6 +933,17 @@ canvas.addEventListener('pointerdown', e => {
   }
   document.querySelectorAll('#tools .tool').forEach(b=>b.addEventListener('click',syncRibbon));
   syncRibbon();
+  /* 3.4.0 : icône devant chaque outil de la palette de gauche (mêmes boutons,
+     mêmes actions, aucune fonction changée) */
+  document.querySelectorAll('#tools .tool').forEach(b=>{
+    if(!b.querySelector('.toolIcon')) b.insertAdjacentHTML('afterbegin',toolIcon(b.dataset.tool));
+  });
+  for(const [id,icon] of [['btnUndo','undo'],['btnRedo','redo'],['btnDelete','delete'],
+      ['btnZoomFit','zoomfit'],['btn3D','view3d'],['btnTitle','title'],
+      ['btnNorth','north'],['btnPrint','print'],['btnOverkill','overkill']]){
+    const b=document.getElementById(id);
+    if(b&&!b.querySelector('.toolIcon')) b.insertAdjacentHTML('afterbegin',toolIcon(icon));
+  }
 
   const tabs=document.createElement('div'); tabs.id='modelTabs';
   tabs.innerHTML='<button class="active">Modèle</button><button id="tabLayout">Présentation</button>';
@@ -2405,7 +2501,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='3.3.0';
+  const VERSION='3.4.0';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -2954,4 +3050,39 @@ draw();
     if(i>=0){selected=i;draw();
       status('Objet 3D sélectionné ('+entities[i].kind+'). Modifier, Déplacer ou Supprimer ci-dessus.');}
   });
+})();
+
+
+/* ===== 3.4.0 : barre d'état type AutoCAD (GRILLE / ACCROCHAGE / ORTHO / POLAR)
+   Branchée sur les vraies options existantes : toucher un bouton bascule
+   réellement le réglage correspondant. ===== */
+(function buildStatusBar(){
+  const footer=document.querySelector('footer'); if(!footer)return;
+  const bar=document.createElement('span'); bar.id='statusToggles';
+  const defs=[['GRILLE','gridInput'],['ACCROCHAGE','snapInput'],
+              ['ORTHO','orthoInput'],['POLAR','polarInput']];
+  const btns=[];
+  for(const [label,inputId] of defs){
+    const b=document.createElement('button'); b.type='button';
+    b.className='statusToggle'; b.textContent=label; b.dataset.toggleFor=inputId;
+    b.title=label+' : toucher pour activer / désactiver';
+    b.onclick=()=>{
+      const input=document.getElementById(inputId); if(!input)return;
+      input.checked=!input.checked;
+      input.dispatchEvent(new Event('change',{bubbles:true}));
+      sync();
+      if(typeof status==='function')
+        status(label+' '+(input.checked?'activé':'désactivé'));
+    };
+    bar.appendChild(b); btns.push(b);
+  }
+  footer.appendChild(bar);
+  function sync(){
+    for(const b of btns){
+      const input=document.getElementById(b.dataset.toggleFor);
+      b.classList.toggle('on',!!(input&&input.checked));
+    }
+  }
+  document.addEventListener('change',sync);
+  sync(); setInterval(sync,1500);
 })();

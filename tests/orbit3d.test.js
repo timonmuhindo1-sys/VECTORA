@@ -22,12 +22,12 @@ assert.strictEqual(G.resizeSolid(ents[1],0,3,5),null);
 const moved=G.moveSolid(ents[1],1,-2,0.5);
 assert(moved.x===1&&moved.y===-2&&moved.z===0.5);
 const after=ents.filter((e,i)=>i!==1);assert.strictEqual(after.length,2);
-// Interface 3.3.0 branchee sur ces fonctions, aucun bouton decoratif
+// Interface 3.4.0 branchee sur ces fonctions, aucun bouton decoratif
 const app=fs.readFileSync(path.join(__dirname,'..','app.js'),'utf8');
 const css=fs.readFileSync(path.join(__dirname,'..','style.css'),'utf8');
 for(const s of ['bar3d','G.orbitProject','G.pickSolid','G.resizeSolid','G.moveSolid',
   "data-a=\"edit\"","data-a=\"move\"","data-a=\"del\"",'Orbite / Isométrique'])
   assert(app.includes(s),s);
 assert(css.includes('#bar3d'));
-assert(app.includes("const VERSION='3.3.0'"));
-console.log('Tests orbite/selection/edition 3D 3.3.0 VECTORA : OK');
+assert(app.includes("const VERSION='3.4.0'"));
+console.log('Tests orbite/selection/edition 3D 3.4.0 VECTORA : OK');
