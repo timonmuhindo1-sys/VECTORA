@@ -176,3 +176,9 @@ footer{display:flex;gap:22px;padding:7px 14px;background:#0f1b31;border-top:1px 
   #modelTabs{display:flex}
   footer{gap:12px;padding:5px 10px;overflow-x:auto;white-space:nowrap}
 }
+
+/* 3.3.0 : barre 3D tactile */
+#bar3d{display:none;position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:30;
+  gap:4px;flex-wrap:wrap;justify-content:center;max-width:96%}
+#bar3d button{min-height:42px;padding:6px 12px;font-size:13px;font-weight:600;
+  background:rgba(15,27,49,.95);border:1px solid #38bdf8;border-radius:10px;color:#e2e8f0}

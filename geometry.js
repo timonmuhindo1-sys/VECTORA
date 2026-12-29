@@ -481,3 +481,35 @@
     });
   };
 })();
+
+/* 3.3.0 : orbite 3D reelle, selection et edition des solides (fonctions pures) */
+(function(){
+  const G=(typeof window!=='undefined'?window:globalThis).VectoraGeometry;if(!G)return;
+  // Projection orbite : az = rotation autour de Z, el = inclinaison.
+  G.orbitProject=function(x,y,z,az,el,scale,cx,cy){
+    const ca=Math.cos(az),sa=Math.sin(az),ce=Math.cos(el),se=Math.sin(el);
+    const rx=x*ca-y*sa, ry=x*sa+y*ca;
+    return{x:cx+rx*scale, y:cy+(ry*se-z*ce)*scale, depth:ry*ce+z*se};
+  };
+  G.orbitDrag=function(orbit,dx,dy){
+    return{az:orbit.az+dx*0.01,
+      el:Math.max(-1.45,Math.min(1.45,orbit.el+dy*0.01))};
+  };
+  G.solidCenter=function(e){return{x:e.x+(e.w||0)/2,y:e.y+(e.d||0)/2,z:(e.z||0)+(e.h||0)/2};};
+  // Choisit le solide dont le centre projete est le plus proche du toucher.
+  G.pickSolid=function(entities,point,project,maxDist){
+    let best=-1,bd=maxDist||90;
+    entities.forEach((e,i)=>{if(e.type!=='solid')return;
+      const c=G.solidCenter(e),q=project(c.x,c.y,c.z);
+      const d=Math.hypot(q.x-point.x,q.y-point.y);
+      if(d<bd){bd=d;best=i;}});
+    return best;
+  };
+  G.resizeSolid=function(e,w,d,h){
+    if(!(w>0&&d>0&&h>0))return null;
+    return{...e,w,d,h};
+  };
+  G.moveSolid=function(e,dx,dy,dz){
+    return{...e,x:e.x+(dx||0),y:e.y+(dy||0),z:(e.z||0)+(dz||0)};
+  };
+})();

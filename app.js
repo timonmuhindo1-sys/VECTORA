@@ -1754,6 +1754,7 @@ draw();
       if(e.x1!==undefined)fields.push(['x1','X départ'],['y1','Y départ'],['x2','X arrivée'],['y2','Y arrivée']);
       if(e.cx!==undefined)fields.push(['cx','Centre X'],['cy','Centre Y']);
       if(e.r!==undefined)fields.push(['r','Rayon']);
+      if(e.type==='solid')fields.push(['x','X'],['y','Y'],['z','Z'],['w','Largeur'],['d','Profondeur'],['h','Hauteur']);
       for(const [key,label] of fields){
         const row=document.createElement('label');
         row.innerHTML=label+' <input type="number" step="0.1" value="'+(+e[key]).toFixed(2)+'" style="width:90px;background:#16263f;color:#e2e8f0;border:1px solid #2b4a73;border-radius:6px;padding:4px">';
@@ -1929,7 +1930,7 @@ draw();
     '<label>Échelle <select id="paperScale"><option>1:1</option><option>1:2</option><option>1:5</option><option>1:10</option><option>1:20</option><option selected>1:50</option><option>1:100</option></select></label>'+
     '<button id="btnPaperPreview" style="width:100%;margin:4px 0">Aperçu présentation + PDF</button>'+
     '<h3>Modélisation 3D</h3>'+
-    '<label>Vue <select id="view3d"><option value="iso">Isométrique</option><option value="top">Dessus</option><option value="front">Face</option><option value="side">Côté</option></select></label>'+
+    '<label>Vue <select id="view3d"><option value="iso">Orbite / Isométrique</option><option value="top">Dessus</option><option value="front">Face</option><option value="side">Côté</option></select></label>'+
     '<label>Style <select id="style3d"><option value="solid">Solide</option><option value="wire">Filaire</option></select></label>'+
     '<button id="btnSTL" style="width:100%;margin:4px 0">Exporter les solides en STL</button>'+
     '<button id="btnAreas" style="width:100%;margin:4px 0">Tableau des surfaces</button>';
@@ -2004,15 +2005,17 @@ draw();
       if(viewName==='top')return{x:view.x+x*s,y:view.y+y*s};
       if(viewName==='front')return{x:view.x+x*s,y:view.y-z*s+200};
       if(viewName==='side')return{x:view.x+y*s,y:view.y-z*s+200};
-      return{x:view.x+(x-y)*0.866*s,y:view.y+((x+y)*0.5-z)*s};
+      const o=window.__vectoraOrbit||{az:0.785,el:0.6};
+      return G.orbitProject(x,y,z,o.az,o.el,s,view.x,view.y);
     };
+    window.__vectoraProj3d=proj;
     const faces=[];
-    const addFace=(pts,color)=>faces.push({pts,color,depth:pts.reduce((a,p)=>a+p[0]+p[1],0)});
-    for(const e of entities){
-      if(hiddenLayers.has(e.layer))continue;
+    const addFace=(pts,color,idx)=>faces.push({pts,color,idx,depth:pts.reduce((a,p)=>a+p[0]+p[1],0)});
+    entities.forEach((e,ei)=>{
+      if(hiddenLayers.has(e.layer))return;
       if(e.type==='solid'){
         if(e.kind==='box'||e.kind==='prism'){
-          for(const f of G.solidFaces(e))addFace(f,e.color);
+          for(const f of G.solidFaces(e))addFace(f,e.color,ei);
         } else {
           const seg=20,cx=e.x+e.w/2,cy=e.y+e.d/2;
           for(let i=0;i<seg;i++){
@@ -2022,30 +2025,30 @@ draw();
             addFace([[cx+Math.cos(a1)*r1,cy+Math.sin(a1)*r1,0],
                      [cx+Math.cos(a2)*r1,cy+Math.sin(a2)*r1,0],
                      [cx+Math.cos(a2)*r2,cy+Math.sin(a2)*r2,zTop],
-                     [cx+Math.cos(a1)*r2,cy+Math.sin(a1)*r2,zTop]],e.color);
+                     [cx+Math.cos(a1)*r2,cy+Math.sin(a1)*r2,zTop]],e.color,ei);
           }
           if(e.kind==='sphere')for(let i=0;i<seg;i++){
             const a1=i/seg*Math.PI*2,a2=(i+1)/seg*Math.PI*2;
             addFace([[cx+Math.cos(a1)*e.w/2,cy+Math.sin(a1)*e.w/2,e.h/2],
                      [cx+Math.cos(a2)*e.w/2,cy+Math.sin(a2)*e.w/2,e.h/2],
-                     [cx,cy,e.h],[cx,cy,e.h]],e.color);
+                     [cx,cy,e.h],[cx,cy,e.h]],e.color,ei);
           }
         }
       } else {
         for(const s of entitySegments(e))
-          addFace([[s[0],s[1],0],[s[2],s[3],0],[s[2],s[3],3],[s[0],s[1],3]],e.color);
+          addFace([[s[0],s[1],0],[s[2],s[3],0],[s[2],s[3],3],[s[0],s[1],3]],e.color,ei);
       }
-    }
+    });
     faces.sort((a,b)=>a.depth-b.depth);
     for(const f of faces){
       ctx.beginPath();
       f.pts.forEach((p,i)=>{const q=proj(p[0],p[1],p[2]);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y);});
       ctx.closePath();
       if(solidStyle){ctx.globalAlpha=0.35;ctx.fillStyle=f.color;ctx.fill();ctx.globalAlpha=1;}
-      ctx.strokeStyle=f.color;ctx.lineWidth=1.2;ctx.stroke();
+      ctx.strokeStyle=f.idx===selected?'#fb923c':f.color;ctx.lineWidth=f.idx===selected?3:1.2;ctx.stroke();
     }
     ctx.fillStyle='#7dd3fc';ctx.font='14px system-ui';ctx.textAlign='left';
-    ctx.fillText('Vue 3D '+viewName+' · '+(solidStyle?'solide':'filaire')+' · cliquez Vue 3D pour revenir en 2D',14,24);
+    ctx.fillText('Vue 3D '+viewName+' · glissez pour pivoter · touchez un objet pour le sélectionner',14,24);
   };
   div.querySelector('#btnSTL').onclick=()=>{
     const solids=entities.filter(e=>e.type==='solid');
@@ -2402,7 +2405,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='3.2.0';
+  const VERSION='3.3.0';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -2899,5 +2902,56 @@ draw();
       autosave();draw();
       status('Bloc dynamique inséré : '+w+' x '+h+' m, rotation '+(rot||0)+' degrés.');
     }
+  });
+})();
+
+/* ===== 3.3.0 : barre 3D tactile type AutoCAD (orbite, vues, modifier, supprimer) ===== */
+(function bar3d(){
+  const G=window.VectoraGeometry;
+  const bar=document.createElement('div');bar.id='bar3d';
+  bar.innerHTML='<button data-v="iso">Orbite</button><button data-v="top">Dessus</button>'+
+    '<button data-v="front">Face</button><button data-v="side">Côté</button>'+
+    '<button data-a="edit">Modifier</button><button data-a="move">Déplacer</button>'+
+    '<button data-a="del">Supprimer</button>';
+  $('canvasWrap').appendChild(bar);
+  setInterval(()=>{bar.style.display=mode3D?'flex':'none';},300);
+  const selSolid=()=>selected>=0&&entities[selected]&&entities[selected].type==='solid'?entities[selected]:null;
+  bar.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{
+    const s=document.querySelector('#view3d');if(s){s.value=b.dataset.v;s.dispatchEvent(new Event('change'));}
+    if(b.dataset.v==='iso'&&window.__vectoraOrbit){window.__vectoraOrbit.az=0.785;window.__vectoraOrbit.el=0.6;}
+    mode3D=true;draw();status('Vue 3D : '+b.textContent+'. Glissez le doigt pour pivoter.');
+  });
+  bar.querySelector('[data-a="edit"]').onclick=()=>{
+    const e=selSolid();if(!e){status('Touchez d\'abord un objet 3D pour le sélectionner.');return;}
+    const w=parseFloat(prompt('Largeur (m) :',e.w)),d=parseFloat(prompt('Profondeur (m) :',e.d)),
+          h=parseFloat(prompt('Hauteur (m) :',e.h));
+    const out=G.resizeSolid(e,w,d,h);
+    if(!out){status('Dimensions invalides : valeurs positives requises.');return;}
+    pushUndo();entities[selected]=out;autosave();draw();
+    status('Objet 3D modifié : '+w+' × '+d+' × '+h+' m.');
+  };
+  bar.querySelector('[data-a="move"]').onclick=()=>{
+    const e=selSolid();if(!e){status('Touchez d\'abord un objet 3D pour le sélectionner.');return;}
+    const dx=parseFloat(prompt('Déplacer en X (m) :','0'))||0,
+          dy=parseFloat(prompt('Déplacer en Y (m) :','0'))||0,
+          dz=parseFloat(prompt('Déplacer en Z, hauteur (m) :','0'))||0;
+    pushUndo();entities[selected]=G.moveSolid(e,dx,dy,dz);autosave();draw();
+    status('Objet 3D déplacé.');
+  };
+  bar.querySelector('[data-a="del"]').onclick=()=>{
+    if(!selSolid()){status('Touchez d\'abord un objet 3D pour le sélectionner.');return;}
+    $('btnDelete').click();
+  };
+  // Toucher bref en vue 3D = sélectionner le solide le plus proche (glisser = orbite)
+  let tapStart=null;
+  canvas.addEventListener('pointerdown',e=>{if(mode3D)tapStart={x:e.clientX,y:e.clientY};});
+  canvas.addEventListener('pointerup',e=>{
+    if(!mode3D||!tapStart)return;
+    const moved=Math.hypot(e.clientX-tapStart.x,e.clientY-tapStart.y);tapStart=null;
+    if(moved>8||!window.__vectoraProj3d)return;
+    const r=canvas.getBoundingClientRect();
+    const i=G.pickSolid(entities,{x:e.clientX-r.left,y:e.clientY-r.top},window.__vectoraProj3d,90);
+    if(i>=0){selected=i;draw();
+      status('Objet 3D sélectionné ('+entities[i].kind+'). Modifier, Déplacer ou Supprimer ci-dessus.');}
   });
 })();

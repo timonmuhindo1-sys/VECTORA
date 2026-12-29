@@ -4,9 +4,9 @@ const root=path.join(__dirname,'..');
 const app=fs.readFileSync(path.join(root,'app.js'),'utf8');
 const css=fs.readFileSync(path.join(root,'style.css'),'utf8');
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
-// Version 3.2.0 partout
-assert(app.includes("const VERSION='3.2.0'"));
-assert(html.includes('VECTORA CAD 3.2.0'));
+// Version 3.3.0 partout
+assert(app.includes("const VERSION='3.3.0'"));
+assert(html.includes('VECTORA CAD 3.3.0'));
 // Ruban a onglets type AutoCAD, groupes reels relies aux outils existants
 for(const t of ['Début','Architecture','Annoter','3D','Tout'])assert(app.includes("'"+t+"'"),t);
 for(const g of ['Dessin','Modification','Annotation'])assert(app.includes("'"+g+"'"),g);
@@ -26,4 +26,4 @@ assert(app.includes('Modèle')&&app.includes('Présentation')&&app.includes('com
 // Aucun outil supprime : les outils de base restent dans index.html
 for(const tool of ['line','circle','wall','door','dimension','box3d','room'])
   assert(html.includes('data-tool="'+tool+'"'),tool);
-console.log('Tests interface type AutoCAD 3.2.0 VECTORA : OK');
+console.log('Tests interface type AutoCAD 3.3.0 VECTORA : OK');
