@@ -804,14 +804,33 @@ canvas.addEventListener('pointerdown', e => {
 /* ===== Interface comme un logiciel CAO : ruban + ligne de commande ===== */
 (function buildRibbon(){
   const ribbon=document.createElement('div'); ribbon.id='ribbon';
+  /* 3.2.0 : ruban type AutoCAD, onglets + groupes, texte clair sans emoji
+     (les emojis devenaient des carrés sur Android). */
   const groups=[
-    ['Dessin',[['line','╱ Ligne'],['rect','▭ Rectangle'],['circle','○ Cercle'],['arc','◠ Arc'],['polyline','⌁ Polyligne'],['ellipse','⬭ Ellipse'],['polygon','⬠ Polygone']]],
-    ['Architecture',[['wall','▦ Mur'],['door','🚪 Porte'],['window','▤ Fenêtre'],['stairs','🪜 Escalier'],['roof','⌂ Toiture']]],
-    ['Modification',[['move','✥ Déplacer'],['copy','⧉ Copier'],['rotate','⟳ Rotation'],['mirror','⇋ Miroir'],['offset','⫽ Décaler'],['trim','✂ Ajuster'],['extend','⇥ Prolonger'],['scale','⤢ Échelle'],['array','▦ Réseau'],['explode','💥 Décomposer']]],
-    ['Annotation',[['dimension','↔ Cotation'],['text','T Texte'],['hatch','▨ Hachures'],['measure','📏 Mesurer'],['area','⬔ Surface']]],
+    ['Dessin',[['line','Ligne'],['rect','Rectangle'],['circle','Cercle'],['arc','Arc'],['polyline','Polyligne'],['ellipse','Ellipse'],['polygon','Polygone']]],
+    ['Architecture',[['wall','Mur'],['door','Porte'],['window','Fenêtre'],['stairs','Escalier'],['roof','Toiture'],['room','Pièce']]],
+    ['Modification',[['move','Déplacer'],['copy','Copier'],['rotate','Rotation'],['mirror','Miroir'],['offset','Décaler'],['trim','Ajuster'],['extend','Prolonger'],['scale','Échelle'],['array','Réseau'],['explode','Décomposer']]],
+    ['Annotation',[['dimension','Cotation'],['text','Texte'],['hatch','Hachures'],['measure','Mesurer'],['area','Surface']]],
+    ['3D',[['box3d','Boîte 3D'],['cylinder3d','Cylindre'],['sphere3d','Sphère'],['cone3d','Cône']]],
   ];
+  const ribbonTabs=document.createElement('div'); ribbonTabs.id='ribbonTabs';
+  const tabDefs=[['Début',['Dessin','Modification']],['Architecture',['Architecture']],
+    ['Annoter',['Annotation']],['3D',['3D']],['Tout',null]];
+  for(const [tabName,shown] of tabDefs){
+    const tb=document.createElement('button'); tb.textContent=tabName;
+    tb.dataset.ribbonTab=tabName;
+    if(tabName==='Début')tb.classList.add('active');
+    tb.onclick=()=>{
+      ribbonTabs.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===tb));
+      ribbon.querySelectorAll('.ribbon-group').forEach(g=>{
+        g.style.display=(!shown||shown.includes(g.dataset.group))?'':'none';
+      });
+    };
+    ribbonTabs.appendChild(tb);
+  }
   for(const [label,items] of groups){
-    const g=document.createElement('div'); g.className='ribbon-group';
+    const g=document.createElement('div'); g.className='ribbon-group'; g.dataset.group=label;
+    if(label!=='Dessin'&&label!=='Modification')g.style.display='none';
     const row=document.createElement('div'); row.className='row';
     for(const [toolName,text] of items){
       const b=document.createElement('button'); b.textContent=text; b.dataset.ribbonTool=toolName;
@@ -823,6 +842,7 @@ canvas.addEventListener('pointerdown', e => {
   }
   const main=document.querySelector('main');
   main.parentNode.insertBefore(ribbon,main);
+  ribbon.parentNode.insertBefore(ribbonTabs,ribbon);
   function syncRibbon(){
     document.querySelectorAll('#ribbon button').forEach(b=>b.classList.toggle('active',b.dataset.ribbonTool===tool));
   }
@@ -2075,7 +2095,7 @@ draw();
   if('serviceWorker' in navigator&&location.protocol.startsWith('http'))
     navigator.serviceWorker.register('sw.js').catch(()=>{});
   // Menus professionnels
-  const menuBar=document.createElement('div');
+  const menuBar=document.createElement('div'); menuBar.id='menus';
   menuBar.style.cssText='display:flex;gap:2px;background:#0f1b31;border-bottom:1px solid #1e3a5f;padding:4px 10px;flex-wrap:wrap';
   const menus={
     'Fichier':[['Nouveau',()=>$('btnNew').click()],['Ouvrir',()=>$('btnOpen').click()],
@@ -2382,7 +2402,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='3.1.0';
+  const VERSION='3.2.0';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -2540,7 +2560,7 @@ draw();
     '<button data-menu="panel">Plus</button>'+
     '<button data-menu="draw">Dessiner</button>';
   document.body.appendChild(nav);
-  const toolbar=document.getElementById('toolbar');
+  const toolbar=document.getElementById('tools');
   const panel=document.getElementById('panel');
   function closeAll(){
     toolbar.classList.remove('open');panel.classList.remove('open');

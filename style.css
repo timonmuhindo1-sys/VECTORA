@@ -150,3 +150,29 @@ footer{display:flex;gap:22px;padding:7px 14px;background:#0f1b31;border-top:1px 
   #mobileNav button{min-height:48px}
   #commandBar input{font-size:14px}
 }
+
+/* ===== 3.2.0 : affichage type AutoCAD (ruban à onglets toujours visible) ===== */
+.logoCad{color:#e2e8f0;font-weight:600}
+#ribbonTabs{display:flex;gap:2px;background:#0b1220;padding:4px 10px 0;overflow-x:auto}
+#ribbonTabs button{background:none;border:1px solid transparent;border-bottom:none;
+  border-radius:6px 6px 0 0;padding:6px 14px;font-size:13px;white-space:nowrap;color:#94a3b8}
+#ribbonTabs button.active{background:#16263f;border-color:#2b4a73;color:#fff;font-weight:700}
+#ribbon{background:#16263f;align-items:stretch}
+.ribbon-group{border-right:1px solid #2b4a73;padding-right:14px;justify-content:space-between}
+.ribbon-group:last-child{border-right:none}
+#ribbon button{background:#0f1b31}
+#modelTabs{background:#0f1b31;border-top:1px solid #1e3a5f;padding-top:4px}
+#commandBar{background:#0b1220}
+@media (max-width:900px){
+  /* Ruban et menus visibles sur téléphone, comme AutoCAD, défilement horizontal */
+  #menus{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto;padding:2px 6px !important}
+  #menus button{white-space:nowrap;min-height:36px}
+  #ribbonTabs{display:flex !important}
+  #ribbon{display:flex !important;overflow-x:auto;padding:4px 8px;max-height:86px}
+  #ribbon button{min-height:38px;font-size:12px;padding:4px 8px}
+  .ribbon-group{padding-right:8px}
+  #canvasWrap{min-height:38vh}
+  #commandBar{margin-bottom:0;padding:5px 8px}
+  #modelTabs{display:flex}
+  footer{gap:12px;padding:5px 10px;overflow-x:auto;white-space:nowrap}
+}
