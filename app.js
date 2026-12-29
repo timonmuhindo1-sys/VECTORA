@@ -890,11 +890,13 @@ function toolIcon(name){
   const ribbon=document.createElement('div'); ribbon.id='ribbon';
   /* 3.2.0 : ruban type AutoCAD, onglets + groupes, texte clair sans emoji
      (les emojis devenaient des carrés sur Android). */
+  /* 3.5.0 : ruban complet type AutoCAD — TOUS les outils de la palette sont
+     dans le ruban, rangés par groupes, rien n'est caché sans onglet clair. */
   const groups=[
-    ['Dessin',[['line','Ligne'],['rect','Rectangle'],['circle','Cercle'],['arc','Arc'],['polyline','Polyligne'],['ellipse','Ellipse'],['polygon','Polygone']]],
-    ['Architecture',[['wall','Mur'],['door','Porte'],['window','Fenêtre'],['stairs','Escalier'],['roof','Toiture'],['room','Pièce']]],
-    ['Modification',[['move','Déplacer'],['copy','Copier'],['rotate','Rotation'],['mirror','Miroir'],['offset','Décaler'],['trim','Ajuster'],['extend','Prolonger'],['scale','Échelle'],['array','Réseau'],['explode','Décomposer']]],
-    ['Annotation',[['dimension','Cotation'],['text','Texte'],['hatch','Hachures'],['measure','Mesurer'],['area','Surface']]],
+    ['Dessin',[['select','Sélection'],['line','Ligne'],['polyline','Polyligne'],['rect','Rectangle'],['circle','Cercle'],['arc','Arc'],['ellipse','Ellipse'],['polygon','Polygone'],['spline','Spline'],['point','Point'],['xline','Droite'],['donut','Anneau'],['revcloud','Nuage'],['fill','Remplir'],['pan','Déplacer vue']]],
+    ['Modification',[['move','Déplacer'],['copy','Copier'],['rotate','Rotation'],['mirror','Miroir'],['offset','Décaler'],['trim','Ajuster'],['extend','Prolonger'],['chamfer','Chanfrein'],['fillet','Raccord'],['break','Couper'],['join','Joindre'],['stretch','Étirer'],['scale','Échelle'],['array','Réseau'],['explode','Décomposer'],['divide','Diviser'],['align','Aligner'],['lengthen','Longueur'],['matchprop','Propriétés']]],
+    ['Architecture',[['wall','Mur'],['door','Porte'],['window','Fenêtre'],['room','Pièce'],['stairs','Escalier'],['roof','Toiture'],['column','Colonne'],['beam','Poutre'],['slab','Dalle'],['table','Table'],['bed','Lit'],['sofa','Canapé'],['wc','Sanitaire'],['socket','Prise'],['lamp','Lampe'],['switch','Interrupteur'],['tap','Robinet']]],
+    ['Annotation',[['dimension','Cotation'],['angdim','Angle'],['raddim','Rayon'],['leader','Repère'],['text','Texte'],['mtext','Multitexte'],['hatch','Hachures'],['measure','Mesurer'],['area','Surface']]],
     ['3D',[['box3d','Boîte 3D'],['cylinder3d','Cylindre'],['sphere3d','Sphère'],['cone3d','Cône']]],
   ];
   const ribbonTabs=document.createElement('div'); ribbonTabs.id='ribbonTabs';
@@ -2501,7 +2503,7 @@ draw();
 
 /* ===== Mise à jour à distance : vérification GitHub Releases ===== */
 (function updateChecker(){
-  const VERSION='3.4.0';
+  const VERSION='3.5.0';
   const G=window.VectoraGeometry;
   async function checkUpdate(manual){
     try{
@@ -3085,4 +3087,64 @@ draw();
   }
   document.addEventListener('change',sync);
   sync(); setInterval(sync,1500);
+})();
+
+
+/* ===== 3.5.0 : interface téléphone bien arrangée, tout visible comme AutoCAD
+   Une seule structure claire : en-tête, menus, onglets du ruban, ruban de
+   groupes défilable, palette verticale à gauche toujours visible, grand
+   dessin central, panneau Propriétés en tiroir avec bouton Fermer,
+   Modèle/Présentation, ligne de commande, barre d'état, navigation basse
+   dans le flux (aucun chevauchement). L'ancienne barre de catégories qui
+   masquait des outils est remplacée par les onglets du ruban. ===== */
+(function layout350(){
+  const tools=document.getElementById('tools');
+  const panel=document.getElementById('panel');
+  const catBar=document.getElementById('catBar');
+  if(catBar)catBar.style.display='none';
+  // Aucun outil masqué par l'ancien filtre de catégories
+  if(tools)tools.querySelectorAll('.tool').forEach(b=>{b.style.display='';});
+  // Titres de sections dans la palette de gauche, comme les groupes AutoCAD
+  if(tools&&!tools.querySelector('.toolGroupLabel')){
+    const labels=['Dessin','Architecture','Formes et mobilier','Modification',
+      'Dessin avancé','Symboles','Édition','3D','Actions'];
+    let section=0;
+    const first=document.createElement('div');
+    first.className='toolGroupLabel';first.textContent=labels[0];
+    tools.insertBefore(first,tools.firstChild);
+    tools.querySelectorAll('hr').forEach(hr=>{
+      section++;
+      const lab=document.createElement('div');
+      lab.className='toolGroupLabel';
+      lab.textContent=labels[Math.min(section,labels.length-1)];
+      hr.replaceWith(lab);
+    });
+  }
+  // Panneau Propriétés : bouton Fermer bien visible en haut du tiroir
+  if(panel&&!document.getElementById('btnClosePanel')){
+    const close=document.createElement('button');
+    close.id='btnClosePanel';close.type='button';
+    close.textContent='Fermer les propriétés';
+    close.onclick=()=>{panel.classList.remove('open');
+      document.querySelectorAll('#mobileNav button')
+        .forEach(b=>b.classList.remove('active'));
+      if(typeof status==='function')status('Propriétés fermées : zone de dessin dégagée.');};
+    panel.insertBefore(close,panel.firstChild);
+  }
+  // Navigation basse : libellés clairs, aucun bouton mystérieux
+  const nav=document.getElementById('mobileNav');
+  if(nav){
+    const names={tools:'Outils',archi:'Architecture',panel:'Propriétés',draw:'Dessiner'};
+    nav.querySelectorAll('button').forEach(b=>{
+      if(names[b.dataset.menu])b.textContent=names[b.dataset.menu];
+    });
+  }
+  // Changer d'onglet du ruban ramène le ruban au début : groupes bien rangés
+  const ribbon=document.getElementById('ribbon');
+  const ribbonTabs=document.getElementById('ribbonTabs');
+  if(ribbon&&ribbonTabs)ribbonTabs.addEventListener('click',()=>{
+    ribbon.scrollLeft=0;
+  });
+  // Le dessin se recalcule à la nouvelle taille après réorganisation
+  setTimeout(()=>{if(typeof resize==='function')resize();},50);
 })();
